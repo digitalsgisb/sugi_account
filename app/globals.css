@@ -80,6 +80,9 @@ html { background: var(--paper); }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Aptos", "Segoe UI", Arial, sans-serif; }
 button, input { font: inherit; }
 
+.session-loading { display: flex; min-height: 100svh; align-items: center; justify-content: center; gap: 12px; background: linear-gradient(135deg, #062f2e, #0d5c57); color: #effffb; font-size: .9rem; font-weight: 720; letter-spacing: .01em; }
+.session-loading svg { color: #86e3d8; }
+
 /* Login landing */
 .login-screen { position: relative; display: grid; min-height: 100svh; place-items: center; overflow: hidden; padding: 34px; background: linear-gradient(135deg, #062f2e 0%, #0a4a47 47%, #11645e 100%); }
 .login-grid-lines { position: absolute; inset: 0; opacity: .12; background-image: linear-gradient(rgba(255,255,255,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.09) 1px, transparent 1px); background-size: 58px 58px; mask-image: linear-gradient(to bottom right, black, transparent 78%); animation: grid-drift 18s linear infinite; }

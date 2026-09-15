@@ -63,6 +63,8 @@ import { Toaster } from "@/components/ui/sonner";
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const DEMO_STAFF_ID = "accounts";
 const DEMO_PASSWORD = "digital2026";
+const SESSION_STORAGE_KEY = "account-digital-session";
+const SESSION_DURATION_MS = 60 * 24 * 60 * 60 * 1000;
 
 type AccountsModelContext = {
   registerTool: (
@@ -264,7 +266,7 @@ function LoginLanding({ onEnter }: { onEnter: (staffId: string) => void }) {
               {isLeaving ? <><LoaderCircle className="size-5 animate-spin" /> Opening workspace</> : <>Continue to Account Digital <ArrowRight className="size-5" /></>}
             </Button>
           </form>
-          <div className="login-security-note"><LockKeyhole className="size-4" /><span>Interface preview · credential verification will be connected before production.</span></div>
+          <div className="login-security-note"><LockKeyhole className="size-4" /><span>Prototype access · this browser stays signed in for 60 days. Sign out to clear it sooner.</span></div>
         </div>
       </section>
       <Toaster position="top-center" richColors closeButton />
@@ -275,6 +277,7 @@ function LoginLanding({ onEnter }: { onEnter: (staffId: string) => void }) {
 export default function Home() {
   const customerInputRef = useRef<HTMLInputElement>(null);
   const erpInputRef = useRef<HTMLInputElement>(null);
+  const [isSessionReady, setIsSessionReady] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [staffName, setStaffName] = useState("Accounts User");
   const [customerFile, setCustomerFile] = useState<File | null>(null);
@@ -324,6 +327,29 @@ export default function Home() {
     if (erpInputRef.current) erpInputRef.current.value = "";
   };
 
+  const beginSession = (name: string) => {
+    setStaffName(name);
+    setIsSignedIn(true);
+    try {
+      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+        staffName: name,
+        expiresAt: Date.now() + SESSION_DURATION_MS,
+      }));
+    } catch {
+      // The workspace still works for the current page when browser storage is unavailable.
+    }
+  };
+
+  const signOut = () => {
+    try {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // Ignore storage restrictions and complete the local sign-out.
+    }
+    reset();
+    setIsSignedIn(false);
+  };
+
   const combine = useCallback(async (throwOnError = false) => {
     if (!customerFile || !erpFile) {
       toast.error("Add both invoice PDFs first.");
@@ -357,6 +383,25 @@ export default function Home() {
   }, [customerFile, erpFile, invoiceNumber]);
 
   useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SESSION_STORAGE_KEY);
+      if (saved) {
+        const session = JSON.parse(saved) as { staffName?: unknown; expiresAt?: unknown };
+        if (typeof session.staffName === "string" && typeof session.expiresAt === "number" && session.expiresAt > Date.now()) {
+          setStaffName(session.staffName);
+          setIsSignedIn(true);
+        } else {
+          window.localStorage.removeItem(SESSION_STORAGE_KEY);
+        }
+      }
+    } catch {
+      try { window.localStorage.removeItem(SESSION_STORAGE_KEY); } catch { /* Browser storage is unavailable. */ }
+    } finally {
+      setIsSessionReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
     if (!isSignedIn) return;
     const context = document.modelContext;
     if (!context?.registerTool) return;
@@ -377,8 +422,12 @@ export default function Home() {
     return () => lifecycle.abort();
   }, [combine, isSignedIn]);
 
+  if (!isSessionReady) {
+    return <main className="session-loading" aria-label="Restoring Account Digital session"><LoaderCircle className="size-7 animate-spin" /><span>Opening Account Digital</span></main>;
+  }
+
   if (!isSignedIn) {
-    return <LoginLanding onEnter={(name) => { setStaffName(name); setIsSignedIn(true); }} />;
+    return <LoginLanding onEnter={beginSession} />;
   }
 
   const stageItems = [
@@ -430,7 +479,7 @@ export default function Home() {
           <div className="header-actions">
             <div className="today-chip"><CalendarDays className="size-4" /><span>{today}</span></div>
             <div className="user-chip"><span>{initials}</span><div><strong>{displayName}</strong><small>Accounts department</small></div></div>
-            <button className="signout-button" type="button" onClick={() => { reset(); setIsSignedIn(false); }}><LogOut className="size-4" /><span>Sign out</span></button>
+            <button className="signout-button" type="button" onClick={signOut}><LogOut className="size-4" /><span>Sign out</span></button>
           </div>
         </header>
 

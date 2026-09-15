@@ -18,6 +18,8 @@ Account Digital is an internal Sugihara Grand Industries Accounts department wor
 
 The current login is a user-interface prototype only. It must be connected to a real authentication service before production use.
 
+After a successful demo login, that browser remembers the session for 60 days. Signing out removes the saved session immediately. The password itself is not stored in browser storage.
+
 ## Local development
 
 Requirements:
