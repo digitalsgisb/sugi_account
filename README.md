@@ -40,93 +40,100 @@ Create a production build:
 pnpm build
 ```
 
-## Linux AI PC deployment
+## Linux AI PC Docker deployment
 
-The following instructions assume the AI PC runs Ubuntu or Debian.
+The production checkout lives directly in `/srv/apps/Account`. Docker performs the Node.js installation, dependency installation, build, and runtime startup inside the container.
 
-### First-time requirements
+### Requirements
 
-Install Git and the basic build tools:
+The AI PC needs:
 
-```bash
-sudo apt update
-sudo apt install -y git curl build-essential
-```
+- Git
+- Docker Engine
+- Docker Compose v2 (`docker compose`)
+- SSH access to the private GitHub repository
 
-Install Node.js 24 LTS with NVM:
-
-```bash
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.7/install.sh | bash
-\. "$HOME/.nvm/nvm.sh"
-nvm install 24
-nvm use 24
-```
-
-Install the project package manager:
-
-```bash
-npm install -g pnpm@11.19.0
-```
-
-Verify the installed tools:
+Verify them with:
 
 ```bash
 git --version
-node --version
-pnpm --version
-```
-
-### GitHub SSH access
-
-Generate an SSH key using the email connected to the GitHub account that has access to the private repository:
-
-```bash
-ssh-keygen -t ed25519 -C "YOUR_GITHUB_EMAIL"
-cat ~/.ssh/id_ed25519.pub
-```
-
-Copy the displayed public key into GitHub under **Settings → SSH and GPG keys → New SSH key**, then test the connection:
-
-```bash
+docker --version
+docker compose version
 ssh -T git@github.com
 ```
 
-### Clone and build Account Digital
+### First deployment
+
+Create the application directory, give the current Linux user ownership, and clone the repository files directly into it:
 
 ```bash
-sudo mkdir -p /opt/account-digital
-sudo chown "$USER":"$USER" /opt/account-digital
-git clone git@github.com:digitalsgisb/sugi_account.git /opt/account-digital
-cd /opt/account-digital
-pnpm install --frozen-lockfile
-pnpm build
+sudo mkdir -p /srv/apps/Account
+sudo chown -R "$USER":"$USER" /srv/apps/Account
+cd /srv/apps/Account
+git clone git@github.com:digitalsgisb/sugi_account.git .
 ```
 
-### Start the system
+Build and start Account Digital:
 
 ```bash
-cd /opt/account-digital
-pnpm start -- --port 3400
+docker compose up -d --build
 ```
 
-Account Digital will be available locally at `http://localhost:3400`. Keep the terminal session running while using the system.
+Check its status and logs:
 
-For Cloudflare Tunnel, use this origin service:
+```bash
+docker compose ps
+docker compose logs -f account-digital
+```
+
+Press `Ctrl+C` to leave the log view. The container continues running in the background.
+
+Account Digital is available on the host at `http://localhost:3400`. The port is bound to the host loopback interface for use by Cloudflare Tunnel.
+
+Use this Cloudflare Tunnel origin service:
 
 ```text
 http://localhost:3400
 ```
 
-### Pull and apply future updates
+### Pull and deploy future updates
 
-Stop the currently running process with `Ctrl+C`, then run:
+After changes have been committed and pushed from the development PC, run this on the AI PC:
 
 ```bash
-cd /opt/account-digital
+cd /srv/apps/Account
 git pull --ff-only origin main
-pnpm install --frozen-lockfile
-pnpm build
-pnpm start -- --port 3400
+docker compose up -d --build
+docker compose ps
+```
+
+View the updated container logs if needed:
+
+```bash
+docker compose logs --tail=100 account-digital
+```
+
+### Container controls
+
+Restart Account Digital:
+
+```bash
+cd /srv/apps/Account
+docker compose restart
+```
+
+Stop and remove the container without deleting the source code:
+
+```bash
+cd /srv/apps/Account
+docker compose down
+```
+
+Start it again:
+
+```bash
+cd /srv/apps/Account
+docker compose up -d
 ```
 
 Keep the AI PC checkout clean and make source changes on the development PC. Commit and push those changes to GitHub before pulling them onto the AI PC.

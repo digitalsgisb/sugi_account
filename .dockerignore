@@ -1,0 +1,12 @@
+.git
+.github
+.next
+.vinext
+.wrangler
+.sites-runtime
+dist
+node_modules
+tmp
+.env
+.env.*
+*.log
