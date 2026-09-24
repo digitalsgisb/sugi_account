@@ -92,7 +92,14 @@ button, input { font: inherit; }
 .login-shell { position: relative; z-index: 2; display: grid; width: min(1160px, 100%); min-height: 680px; grid-template-columns: 1.08fr .92fr; overflow: hidden; border: 1px solid rgba(232,255,250,.18); border-radius: 34px; background: rgba(255,255,255,.08); box-shadow: 0 42px 100px rgba(1,28,27,.42); animation: login-shell-in 780ms cubic-bezier(.2,.78,.2,1) both; backdrop-filter: blur(22px); }
 .login-story { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 50px 54px 38px; color: white; background: linear-gradient(150deg, rgba(8,66,63,.68), rgba(7,46,45,.92)); }
 .login-story::after { content: ""; position: absolute; right: -130px; bottom: -190px; width: 470px; height: 470px; border: 70px solid rgba(114,218,205,.08); border-radius: 50%; animation: orbit-ring 14s linear infinite; }
-.login-wordmark { position: relative; z-index: 2; width: 250px; height: auto; object-fit: contain; }
+.brand-lockup { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-lockup-mark { width: 52px; height: 52px; flex: 0 0 auto; object-fit: contain; }
+.brand-lockup-name { min-width: 0; }
+.brand-lockup-name strong, .brand-lockup-name small { display: block; }
+.brand-lockup-name strong { font-size: 1.08rem; font-weight: 780; letter-spacing: -.025em; line-height: 1.15; }
+.brand-lockup-name small { margin-top: 4px; font-size: .78rem; line-height: 1.2; }
+.login-brand { position: relative; z-index: 2; width: fit-content; color: white; }
+.login-brand .brand-lockup-name small { color: rgba(239,255,251,.72); }
 .login-story-copy { position: relative; z-index: 2; margin: auto 0; padding: 64px 0 32px; }
 .login-kicker { display: inline-flex; align-items: center; gap: 8px; color: #8be4d9; font-size: .82rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
 .login-story h1 { max-width: 520px; margin: 18px 0 18px; font-size: clamp(3.2rem, 5.4vw, 5.35rem); font-weight: 690; letter-spacing: -.06em; line-height: .94; }
@@ -104,8 +111,8 @@ button, input { font: inherit; }
 .login-capability small { margin-top: 3px; color: rgba(239,255,251,.62); font-size: .78rem; }
 .login-trademark { position: relative; z-index: 2; color: rgba(235,255,250,.46); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .login-form-panel { display: flex; flex-direction: column; justify-content: center; padding: 54px 58px; background: rgba(252,255,253,.96); }
-.login-form-mark { width: 58px; height: 58px; overflow: hidden; margin-bottom: 33px; }
-.login-form-mark img { width: auto; max-width: none; height: 58px; object-fit: contain; object-position: left center; }
+.login-form-brand { margin-bottom: 33px; color: #233f3b; }
+.login-form-brand .brand-lockup-name small { color: var(--muted-ink); }
 .form-overline { color: var(--brand); font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .login-form-panel h2 { max-width: 430px; margin: 10px 0 11px; font-size: clamp(2rem, 3.2vw, 3rem); font-weight: 690; letter-spacing: -.045em; line-height: 1.04; }
 .form-intro { max-width: 390px; margin: 0 0 30px; color: var(--muted-ink); font-size: 1rem; line-height: 1.6; }
@@ -137,12 +144,10 @@ button, input { font: inherit; }
 .sidebar-glow { position: absolute; border-radius: 50%; pointer-events: none; }
 .sidebar-glow-one { top: 8%; left: -140px; width: 350px; height: 350px; background: radial-gradient(circle, rgba(105,220,207,.18), transparent 68%); animation: sidebar-float-one 10s ease-in-out infinite alternate; }
 .sidebar-glow-two { right: -160px; bottom: 2%; width: 380px; height: 380px; border: 58px solid rgba(201,167,94,.07); animation: sidebar-spin 24s linear infinite; }
-.accounts-sidebar-header { z-index: 2; display: flex; min-height: 102px; flex-direction: row; align-items: center; gap: 13px; padding: 22px 19px; border-bottom: 1px solid var(--sidebar-border); }
-.sidebar-brand-mark { width: 48px; height: 48px; flex: 0 0 auto; overflow: hidden; }
-.sidebar-brand-mark img { width: auto; max-width: none; height: 48px; object-fit: contain; object-position: left center; }
-.accounts-sidebar-header strong, .accounts-sidebar-header small { display: block; }
-.accounts-sidebar-header strong { color: white; font-size: 1rem; font-weight: 760; letter-spacing: -.015em; }
-.accounts-sidebar-header small { margin-top: 3px; color: rgba(235,255,250,.58); font-size: .76rem; }
+.accounts-sidebar-header { z-index: 2; display: flex; min-height: 102px; flex-direction: row; align-items: center; padding: 22px 19px; border-bottom: 1px solid var(--sidebar-border); }
+.sidebar-brand { color: white; }
+.sidebar-brand .brand-lockup-name strong { font-size: 1rem; }
+.sidebar-brand .brand-lockup-name small { color: rgba(235,255,250,.68); font-size: .76rem; }
 .accounts-sidebar-content { z-index: 2; padding: 17px 10px; }
 .accounts-group-label { color: rgba(230,255,249,.47); font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .accounts-nav-active { position: relative; height: 52px !important; overflow: hidden; border: 1px solid rgba(158,233,224,.16); border-radius: 13px !important; background: linear-gradient(95deg, rgba(114,219,207,.22), rgba(114,219,207,.08)) !important; color: white !important; box-shadow: inset 3px 0 0 #75ded2, 0 12px 30px rgba(0,31,29,.18); }
@@ -312,7 +317,7 @@ button, input { font: inherit; }
   .login-screen { padding: 18px; }
   .login-shell { grid-template-columns: 1fr; min-height: auto; }
   .login-story { min-height: 280px; padding: 30px; }
-  .login-wordmark { width: 210px; }
+  .login-brand .brand-lockup-mark { width: 48px; height: 48px; }
   .login-story-copy { padding: 46px 0 26px; }
   .login-story h1 { max-width: 600px; font-size: clamp(2.8rem, 10vw, 4.2rem); }
   .login-capability { display: none; }
@@ -328,14 +333,14 @@ button, input { font: inherit; }
   .login-screen { align-items: start; padding: 0; overflow-y: auto; }
   .login-shell { width: 100%; border: 0; border-radius: 0; }
   .login-story { min-height: 250px; padding: 26px 24px; }
-  .login-wordmark { width: 185px; }
+  .login-brand .brand-lockup-mark { width: 44px; height: 44px; }
   .login-story-copy { padding: 34px 0 20px; }
   .login-story h1 { margin-block: 12px; font-size: 2.75rem; }
   .login-story-copy > p { font-size: .94rem; }
   .login-trademark { font-size: .6rem; }
   .login-form-panel { padding: 32px 24px 40px; }
-  .login-form-mark { width: 50px; height: 50px; margin-bottom: 23px; }
-  .login-form-mark img { height: 50px; }
+  .login-form-brand { margin-bottom: 23px; }
+  .login-form-brand .brand-lockup-mark { width: 48px; height: 48px; }
   .login-form-panel h2 { font-size: 2.05rem; }
   .header-actions { gap: 7px; }
   .today-chip, .user-chip { display: none; }

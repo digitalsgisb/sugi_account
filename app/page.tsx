@@ -210,6 +210,15 @@ function UploadPanel({ kind, title, description, file, inputRef, onFile, onRemov
   );
 }
 
+function BrandLockup({ className = "" }: { className?: string }) {
+  return (
+    <div className={`brand-lockup ${className}`}>
+      <Image className="brand-lockup-mark" src="/sugihara-mark.png" alt="Sugihara Grand Industries logo" width={2000} height={2000} priority />
+      <div className="brand-lockup-name"><strong>Account Digital</strong><small>Accounts workspace</small></div>
+    </div>
+  );
+}
+
 function LoginLanding({ onEnter }: { onEnter: (staffId: string) => void }) {
   const [staffId, setStaffId] = useState("");
   const [password, setPassword] = useState("");
@@ -233,7 +242,7 @@ function LoginLanding({ onEnter }: { onEnter: (staffId: string) => void }) {
       <div className="login-grid-lines" />
       <section className="login-shell" aria-label="Account Digital sign in">
         <div className="login-story">
-          <Image className="login-wordmark" src="/company-logo.png" alt="Sugihara Grand Industries Sdn Bhd" width={1920} height={540} priority />
+          <BrandLockup className="login-brand" />
           <div className="login-story-copy">
             <span className="login-kicker"><Sparkles className="size-4" /> Accounts workspace</span>
             <h1>Accuracy in every document.</h1>
@@ -247,9 +256,7 @@ function LoginLanding({ onEnter }: { onEnter: (staffId: string) => void }) {
         </div>
 
         <div className="login-form-panel">
-          <div className="login-form-mark">
-            <Image src="/company-logo.png" alt="Sugihara Grand Industries mark" width={1920} height={540} priority />
-          </div>
+          <BrandLockup className="login-form-brand" />
           <span className="form-overline">Internal workspace</span>
           <h2>Welcome to Account Digital</h2>
           <p className="form-intro">Sign in to continue to the Accounts department workspace.</p>
@@ -442,8 +449,7 @@ export default function Home() {
         <div className="sidebar-glow sidebar-glow-one" />
         <div className="sidebar-glow sidebar-glow-two" />
         <SidebarHeader className="accounts-sidebar-header">
-          <div className="sidebar-brand-mark"><Image src="/company-logo.png" alt="Sugihara Grand Industries mark" width={1920} height={540} priority /></div>
-          <div><strong>Account Digital</strong><small>Accounts workspace</small></div>
+          <BrandLockup className="sidebar-brand" />
         </SidebarHeader>
         <SidebarContent className="accounts-sidebar-content">
           <SidebarGroup>
