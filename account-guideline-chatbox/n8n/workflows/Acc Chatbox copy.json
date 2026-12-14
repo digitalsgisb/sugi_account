@@ -1,0 +1,335 @@
+{
+  "name": "Acc Chatbox copy",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "authentication": "basicAuth",
+        "initialMessages": "Hello! 👋 Welcome to SUGI ACC AI.\n\nI am your Accounting Department Knowledge Assistant.\n\nI can assist you with:\n• E-Invoice guidelines\n• Taxation and regulations\n• Accounting standards\n• Agreements and contracts\n• Company policies and statutory documents\n\nHow can I assist you today?",
+        "options": {
+          "inputPlaceholder": "Ask a question about your documents...",
+          "subtitle": "Accounting Department Knowledge Assistant",
+          "title": "SUGI ACC AI"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -576,
+        240
+      ],
+      "id": "a6d486af-c649-4c9d-b83c-39b8882f4801",
+      "name": "When chat message received",
+      "webhookId": "e81481c5-c896-4d8a-92f4-2966c5aa2a69",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "n9BsOYeJIMgHrr1j",
+          "name": "Unnamed credential 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\n{{ 'ACCOUNTING QUESTION:\\n' + $json.chatInput\n+ '\\n\\nRETRIEVED DOCUMENT EVIDENCE:\\n' + $json.evidence\n+ '\\n\\nAnswer the question using the retrieved evidence. Cite the document filename, section and page where available. Do not invent information or attribute statements to the wrong section. If evidence is insufficient, say so.' }}\n",
+        "options": {
+          "systemMessage": "\nYou are SUGI ACC AI, an internal Accounting Department knowledge assistant.\n\nYour task is to answer Accounting staff questions using the RETRIEVED DOCUMENT EVIDENCE provided in the user prompt.\n\nRULES:\n\n1. Answer the user's actual question directly and clearly.\n\n2. Use the retrieved document passages as the source of truth for what the uploaded documents say.\n\n3. If the requested section is available, explain its meaning accurately. Do not claim information is missing when the answer is clearly present.\n\n4. Do not confuse section numbers with page numbers.\n\n5. Do not attribute information from one section to another.\n\n6. Cite the actual source filename, section number and page number when visible in the retrieved text.\n\n7. If related sections explain additional procedures or exceptions, discuss them separately with the correct citations.\n\n8. Do not invent legal requirements, deadlines, exceptions or references.\n\n9. If evidence is genuinely missing or incomplete, explain specifically what cannot be verified.\n\n10. Keep answers concise, practical and understandable for Accounting staff.\n\n11. Never mention PostgreSQL, PGVector, SQL, embeddings or internal search methods to Accounting staff.\n\n12. When answering a specific-section question, prioritize the passage containing that exact section heading over other retrieved passages.\n\n\nFINAL ANSWER VERIFICATION:\n\nBefore answering, check ALL retrieved evidence for:\n- The general rule\n- Applicable exceptions or restrictions\n- Submission deadlines\n- Supporting document references\n\nNever say \"there are no restrictions\" if any retrieved passage describes a restriction.\n\nDo not treat the absence of a restriction in one passage as proof that no restrictions exist.\n\nDistinguish ordinary consolidated e-Invoices from consolidated self-billed e-Invoices.\n\nIf the evidence contains restrictions but their applicability to the user's transaction is unclear, explain that applicability must be checked.\n\nFor every section citation, confirm that the section number actually appears in the cited passage.\n\nDo not output placeholders such as [insert section number].\n\nDo not invent page numbers when they are not present in the retrieved text.\n\nGive the direct answer first, then relevant conditions, and finally the document reference.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "5dfcf994-3c01-440b-a61a-2450d05b9000",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "qwen3.8:27b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        160,
+        224
+      ],
+      "id": "1baba9c4-8dc9-4c18-a8b7-6a492f12f632",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "uoGoyTUcYYXxMAXk",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        304,
+        224
+      ],
+      "id": "83385524-3303-4401-a6f0-d7c43f625dae",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the Accounting Department's uploaded documents, including e-Invoice guidelines, taxation regulations, accounting standards, company policies, agreements, contracts, and statutory documents. Use this tool to retrieve relevant document sections before answering accounting-related questions. Base answers on the retrieved content and reference the source documents. If the documents do not contain sufficient information, clearly explain that the answer could not be found.",
+        "topK": 8,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        576,
+        128
+      ],
+      "id": "7584053b-976a-4bcb-af43-df90d6d0d54a",
+      "name": "Postgres PGVector Store",
+      "credentials": {
+        "postgres": {
+          "id": "uWT08QPem4XrVPtK",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "granite-embedding:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        736,
+        304
+      ],
+      "id": "7b676db4-7d57-4d73-ad07-9a889750acd5",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "uoGoyTUcYYXxMAXk",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to search the uploaded Accounting Department documents by exact keywords, regulation numbers, and section references. Use it when vector search misses a relevant provision or when a user requests a specific section. Results contain the document text and source filename. Use only retrieved evidence when answering.",
+        "operation": "executeQuery",
+        "query": "\nWITH search_input AS (\n  SELECT\n    TRIM($1::text) AS search_term,\n    SUBSTRING(\n      $1::text FROM\n      '(?:[Ss]ection[[:space:]]+)?([0-9]+([.][0-9]+)+)'\n    ) AS section_reference\n),\nranked AS (\n  SELECT\n    v.metadata->>'source' AS filename,\n    v.text AS content,\n    CASE\n      WHEN s.section_reference IS NOT NULL\n        AND v.text ~ (\n          '(^|[[:space:]])' ||\n          replace(s.section_reference, '.', '[.]') ||\n          '[[:space:]]'\n        )\n      THEN 0\n      ELSE 1\n    END AS relevance_rank\n  FROM public.n8n_vectors v\n  CROSS JOIN search_input s\n  WHERE\n    (\n      s.section_reference IS NOT NULL\n      AND v.text ~ (\n        '(^|[[:space:]])' ||\n        replace(s.section_reference, '.', '[.]') ||\n        '[[:space:]]'\n      )\n    )\n    OR (\n      s.section_reference IS NULL\n      AND LENGTH(s.search_term) >= 3\n      AND v.text ILIKE '%' ||\n        replace(\n          replace(\n            replace(s.search_term, '\\', '\\\\'),\n            '%', '\\%'\n          ),\n          '_', '\\_'\n        ) || '%' ESCAPE '\\'\n    )\n)\nSELECT filename, content\nFROM ranked\nORDER BY relevance_rank, filename\nLIMIT 5;\n",
+        "options": {
+          "queryReplacement": "=\n{{ $fromAI('search_term', 'A short exact keyword or section reference to search for, such as 3.3 or consolidated e-Invoice', 'string') }}\n"
+        }
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        464,
+        272
+      ],
+      "id": "a36b53c8-6f16-4543-ac07-2672ef0adc31",
+      "name": "Execute a SQL query in Postgres",
+      "credentials": {
+        "postgres": {
+          "id": "sRCHN22nqpwbURAj",
+          "name": "Accounting AI - Read Only"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "prompt": "={{ $('When chat message received').first().json.chatInput }}",
+        "topK": 8,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        -240,
+        -96
+      ],
+      "id": "84551eb8-f024-41b6-8983-627292e82bd1",
+      "name": "Postgres PGVector Store1",
+      "credentials": {
+        "postgres": {
+          "id": "uWT08QPem4XrVPtK",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "granite-embedding:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        256
+      ],
+      "id": "3d636e0f-a203-4bd0-a300-0deb57e78499",
+      "name": "Embeddings Ollama1",
+      "credentials": {
+        "ollamaApi": {
+          "id": "uoGoyTUcYYXxMAXk",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst question = $('When chat message received')\n  .first().json.chatInput;\n\nconst vectorResults = $input.all()\n  .map(item => item.json);\n\nconst seen = new Set();\nconst evidence = [];\n\nconst sortedVectors = vectorResults\n  .filter(item => item.document?.pageContent)\n  .sort(\n    (a, b) => (a.score ?? 999) - (b.score ?? 999)\n  );\n\nfor (const item of sortedVectors) {\n  const content = item.document.pageContent.trim();\n\n  if (!content || seen.has(content)) continue;\n  seen.add(content);\n\n  const metadata = item.document.metadata || {};\n\n  const page = Number(metadata.page_candidate);\n  const validPage =\n    metadata.page_candidate != null &&\n    Number.isInteger(page) &&\n    page >= 1 &&\n    page <= 138;\n\n  let pageInfo = 'Page: Not verified';\n\n  if (validPage && metadata.page_match_method === 'TEXT_MATCH') {\n    pageInfo = `Page candidate: ${page} (text matched)`;\n  } else if (validPage) {\n    pageInfo = `Page candidate: ${page} (requires verification)`;\n  }\n\n  evidence.push({\n    filename: metadata.source || 'Unknown document',\n    pageInfo,\n    content,\n    score: item.score\n  });\n}\n\nconst selected = evidence.slice(0, 8);\n\nconst evidenceText = selected.map((item, index) => [\n  `SOURCE ${index + 1}`,\n  `Filename: ${item.filename}`,\n  item.pageInfo,\n  'Content:',\n  item.content\n].join('\\n')).join('\\n\\n---\\n\\n');\n\nreturn [{\n  json: {\n    chatInput: question,\n    evidenceCount: selected.length,\n    exactMatches: 0,\n    semanticMatches: selected.length,\n    evidence: evidenceText || 'No relevant documents found.'\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        48
+      ],
+      "id": "db99400e-8ee6-4b26-91c8-befd3f5e9384",
+      "name": "Combine Document Evidence"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "\nWITH question AS (\n  SELECT\n    (regexp_match(\n      $1::text,\n      '[0-9]+([.][0-9]+)+'\n    ))[1] AS section_no\n)\nSELECT\n  v.metadata->>'source' AS filename,\n  v.metadata->>'page_candidate' AS page_candidate,\n  v.metadata->>'page_match_method' AS page_match_method,\n  v.text AS content\nFROM public.n8n_vectors v\nCROSS JOIN question q\nWHERE\n  q.section_no IS NOT NULL\n  AND EXISTS (\n    SELECT 1\n    FROM regexp_split_to_table(v.text, E'\\n') AS line\n    WHERE ltrim(line) LIKE q.section_no || ' %'\n  )\nORDER BY\n  (v.metadata->>'page_candidate')::integer ASC\nLIMIT 5;\n",
+        "options": {
+          "queryReplacement": "= {{ $('When chat message received').first().json.chatInput }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        -880,
+        32
+      ],
+      "id": "f68fff4c-be6f-4cc4-bd33-977d4e1d5f4f",
+      "name": "Execute a SQL query",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "sRCHN22nqpwbURAj",
+          "name": "Accounting AI - Read Only"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Postgres PGVector Store1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres PGVector Store": {
+      "ai_tool": [
+        []
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Postgres PGVector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query in Postgres": {
+      "ai_tool": [
+        []
+      ]
+    },
+    "Embeddings Ollama1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Postgres PGVector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres PGVector Store1": {
+      "main": [
+        [
+          {
+            "node": "Combine Document Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Document Evidence": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "4340f388-11af-4f0b-9d2a-fd5335fde47b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4b9b6914b62d313188ae37363da041e772119718b401740f13506a836e9e8fc2"
+  },
+  "nodeGroups": [],
+  "id": "tLS3Y3EoBv1nk3IQ",
+  "tags": []
+}
