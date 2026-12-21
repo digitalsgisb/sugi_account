@@ -125,23 +125,21 @@ async function combineInvoiceWithErpHeader(customerFile: File, erpFile: File, in
       height: customerSize.height,
     });
 
-    if (index === 0) {
-      const naturalHeaderHeight = cropHeight * (customerSize.width / erpSize.width);
-      const headerHeight = Math.min(naturalHeaderHeight, customerSize.height * 0.205);
-      page.drawRectangle({
-        x: 0,
-        y: customerSize.height - headerHeight,
-        width: customerSize.width,
-        height: headerHeight,
-        color: rgb(1, 1, 1),
-      });
-      page.drawPage(header, {
-        x: 0,
-        y: customerSize.height - headerHeight,
-        width: customerSize.width,
-        height: headerHeight,
-      });
-    }
+    const naturalHeaderHeight = cropHeight * (customerSize.width / erpSize.width);
+    const headerHeight = Math.min(naturalHeaderHeight, customerSize.height * 0.205);
+    page.drawRectangle({
+      x: 0,
+      y: customerSize.height - headerHeight,
+      width: customerSize.width,
+      height: headerHeight,
+      color: rgb(1, 1, 1),
+    });
+    page.drawPage(header, {
+      x: 0,
+      y: customerSize.height - headerHeight,
+      width: customerSize.width,
+      height: headerHeight,
+    });
   }
 
   output.setTitle(`${invoiceNumber} - Combined Invoice`);
@@ -540,7 +538,7 @@ export default function Home() {
                       <UploadPanel
                         kind="customer"
                         title="Customer invoice"
-                        description="The invoice with blank space at the top."
+                        description="The invoice with blank header space on every page."
                         file={customerFile}
                         inputRef={customerInputRef}
                         onFile={(file) => acceptFile(file, "customer")}
@@ -559,7 +557,7 @@ export default function Home() {
                     </div>
 
                     <div className="combine-summary">
-                      <div><Layers2 className="size-5" /><span><strong>Exact header transfer</strong><small>The customer invoice stays intact while its blank top area receives the existing ERP header.</small></span></div>
+                      <div><Layers2 className="size-5" /><span><strong>Exact header transfer</strong><small>The ERP header and QR go in the blank space at the top of each page.</small></span></div>
                       {customerFile && erpFile && <CheckCircle2 className="size-5 text-[var(--brand)]" />}
                     </div>
 
