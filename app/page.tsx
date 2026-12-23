@@ -126,7 +126,7 @@ async function combineInvoiceWithErpHeader(customerFile: File, erpFile: File, in
     });
 
     if (index > 0) continue;
-    
+  
     const naturalHeaderHeight = cropHeight * (customerSize.width / erpSize.width);
     const headerHeight = Math.min(naturalHeaderHeight, customerSize.height * 0.205);
     page.drawRectangle({
