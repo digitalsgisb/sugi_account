@@ -13,6 +13,9 @@ type ChatMessage = {
   failed?: boolean;
 };
 
+// Frontend-only phase. The API remains disconnected until server-side auth is ready.
+const FRONTEND_PREVIEW_ONLY = true;
+
 const STARTER_QUESTIONS = [
   "What does Section 3.3 say about monthly consolidated e-Invoices?",
   "When can self-billed e-Invoices be consolidated?",
@@ -80,6 +83,20 @@ export default function AccountGuidelineChat() {
     setServiceError("");
     setIsSending(true);
     setMessages((current) => [...current, { id: newId(), role: "user", content: question }]);
+
+    if (FRONTEND_PREVIEW_ONLY) {
+      setMessages((current) => [
+        ...current,
+        {
+          id: newId(),
+          role: "assistant",
+          content: "Frontend preview only. This is where the Accounting Guideline AI answer, source filename, section and page citations will appear after a secure n8n connection is enabled. Your question was not sent to n8n or saved in the knowledge database.",
+        },
+      ]);
+      requestRef.current = null;
+      setIsSending(false);
+      return;
+    }
 
     try {
       const response = await fetch("/api/account-guideline-chat", {
@@ -182,6 +199,7 @@ export default function AccountGuidelineChat() {
           <header className="guideline-chat-header">
             <div className="guideline-assistant-avatar"><MessageCircleMore size={21} /></div>
             <div className="guideline-assistant-title"><strong>SUGI Account AI</strong><span>Accounting guideline assistant</span></div>
+            {FRONTEND_PREVIEW_ONLY && <span className="guideline-preview-tag">UI preview</span>}
             <button className="guideline-new-chat" type="button" onClick={clearConversation}><Plus size={16} /> New chat</button>
           </header>
 
@@ -190,8 +208,8 @@ export default function AccountGuidelineChat() {
               <div className="guideline-chat-welcome">
                 <div className="guideline-welcome-icon"><Sparkles size={30} /></div>
                 <h2>How can I help today?</h2>
-                <p>Ask about e-Invoice guidelines, accounting procedures, regulatory thresholds or exemptions. I’ll use your indexed reference documents to answer.</p>
-                <div className="guideline-welcome-hint"><ShieldCheck size={15} /> Answers should include document references when available.</div>
+                <p>Explore the interface for accounting guidelines, regulatory thresholds and exemptions. Live document-grounded answers will be connected in the next phase.</p>
+                <div className="guideline-welcome-hint"><ShieldCheck size={15} /> The real assistant will show document references and page citations.</div>
               </div>
             )}
             {messages.map((message) => (
@@ -231,7 +249,7 @@ export default function AccountGuidelineChat() {
                 {isSending ? <LoaderCircle size={19} className="animate-spin" /> : <ArrowUp size={20} />}
               </button>
             </form>
-            <p className="guideline-composer-note">Enter to send · Shift + Enter for a new line · Responses may need verification</p>
+            <p className="guideline-composer-note">Frontend preview · Nothing is sent to n8n · Enter to send</p>
           </div>
         </section>
       </div>
