@@ -29,6 +29,7 @@ import {
   LogOut,
   Mail,
   ReceiptText,
+  BookOpenCheck,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -59,6 +60,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
+import AccountGuidelineChat from "@/components/account-guideline-chat";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const DEMO_STAFF_ID = "accounts";
@@ -284,6 +286,7 @@ export default function Home() {
   const customerInputRef = useRef<HTMLInputElement>(null);
   const erpInputRef = useRef<HTMLInputElement>(null);
   const [isSessionReady, setIsSessionReady] = useState(false);
+  const [activeWorkspace, setActiveWorkspace] = useState<"invoice" | "guideline">("invoice");
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [staffName, setStaffName] = useState("Accounts User");
   const [customerFile, setCustomerFile] = useState<File | null>(null);
@@ -456,8 +459,13 @@ export default function Home() {
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton isActive size="lg" className="accounts-nav-active">
-                    <ReceiptText /><span>Invoice Studio</span><span className="nav-live-dot" />
+                  <SidebarMenuButton isActive={activeWorkspace === "invoice"} onClick={() => setActiveWorkspace("invoice")} size="lg" className={activeWorkspace === "invoice" ? "accounts-nav-active" : "accounts-nav-item"}>
+                    <ReceiptText /><span>Invoice Studio</span>{activeWorkspace === "invoice" && <span className="nav-live-dot" />}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton isActive={activeWorkspace === "guideline"} onClick={() => setActiveWorkspace("guideline")} size="lg" className={activeWorkspace === "guideline" ? "accounts-nav-active" : "accounts-nav-item"}>
+                    <BookOpenCheck /><span>Account Guideline AI</span>{activeWorkspace === "guideline" && <span className="nav-live-dot" />}
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -466,11 +474,11 @@ export default function Home() {
           <div className="sidebar-privacy-card">
             <div className="privacy-orbit"><ShieldCheck className="size-5" /></div>
             <strong>Private processing</strong>
-            <p>Uploaded PDFs stay inside this browser session.</p>
+            <p>{activeWorkspace === "invoice" ? "Invoice PDFs are processed locally in your browser." : "Accounting questions use the connected AI service once securely enabled."}</p>
           </div>
         </SidebarContent>
         <SidebarFooter className="accounts-sidebar-footer">
-          <div className="system-ready"><span /><div><strong>System ready</strong><small>Invoice Studio online</small></div></div>
+          <div className="system-ready"><span /><div><strong>System ready</strong><small>{activeWorkspace === "invoice" ? "Invoice Studio online" : "Account Guideline AI workspace"}</small></div></div>
           <div className="dtu-trademark">© Digital Transformation Unit</div>
         </SidebarFooter>
       </Sidebar>
@@ -479,7 +487,7 @@ export default function Home() {
         <header className="app-header">
           <div className="header-leading">
             <SidebarTrigger className="sidebar-toggle" />
-            <div className="breadcrumb"><span>Accounts</span><i>/</i><strong>Invoice Studio</strong></div>
+            <div className="breadcrumb"><span>Accounts</span><i>/</i><strong>{activeWorkspace === "invoice" ? "Invoice Studio" : "Account Guideline AI"}</strong></div>
           </div>
           <div className="header-actions">
             <div className="today-chip"><CalendarDays className="size-4" /><span>{today}</span></div>
@@ -488,6 +496,9 @@ export default function Home() {
           </div>
         </header>
 
+        {activeWorkspace === "guideline" ? (
+          <AccountGuidelineChat />
+        ) : (
         <div className="dashboard-main">
           <section className="overview-band">
             <div className="overview-copy">
@@ -589,6 +600,7 @@ export default function Home() {
             </div>
           </section>
         </div>
+        )}
         <Toaster position="top-center" richColors closeButton />
       </SidebarInset>
     </SidebarProvider>
