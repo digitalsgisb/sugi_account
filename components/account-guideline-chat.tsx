@@ -64,10 +64,11 @@ export default function AccountGuidelineChat() {
   const [serviceError, setServiceError] = useState("");
   const sessionRef = useRef<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messagesRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const panel = messagesRef.current;
+    panel?.scrollTo({ top: panel.scrollHeight, behavior: "smooth" });
   }, [messages, isSending]);
 
   useEffect(() => () => requestRef.current?.abort(), []);
@@ -203,7 +204,7 @@ export default function AccountGuidelineChat() {
             <button className="guideline-new-chat" type="button" onClick={clearConversation}><Plus size={16} /> New chat</button>
           </header>
 
-          <div className="guideline-chat-messages" role="log" aria-live="polite" aria-label="Chat messages">
+          <div ref={messagesRef} className="guideline-chat-messages" role="log" aria-live="polite" aria-label="Chat messages">
             {messages.length === 0 && (
               <div className="guideline-chat-welcome">
                 <div className="guideline-welcome-icon"><Sparkles size={30} /></div>
@@ -228,7 +229,6 @@ export default function AccountGuidelineChat() {
                 <div className="guideline-thinking"><LoaderCircle size={16} className="animate-spin" /> Searching guidelines and preparing the answer…</div>
               </div>
             )}
-            <div ref={bottomRef} />
           </div>
 
           <div className="guideline-composer-wrap">
