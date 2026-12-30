@@ -375,8 +375,8 @@ button, input { font: inherit; }
 .accounts-nav-item { height: 52px !important; border-radius: 13px !important; color: rgba(237,255,251,.7) !important; transition: background 180ms ease, color 180ms ease; }
 .accounts-nav-item:hover { background: rgba(114,219,207,.1) !important; color: white !important; }
 
-.guideline-page { display: flex; flex-direction: column; max-width: 1510px; height: calc(100dvh - 78px); min-height: 0; margin: 0 auto; padding: 28px; min-width: 0; overflow: hidden; }
-.guideline-hero { position: relative; overflow: hidden; flex: 0 0 auto; min-height: 225px; display: flex; justify-content: space-between; align-items: center; gap: 24px; border-radius: 25px; padding: 34px 41px; color: white; background: linear-gradient(112deg,#0d6861 0%,#0a504c 48%,#073a38 100%); box-shadow: 0 22px 54px rgba(8,73,69,.16); }
+.guideline-page { display: flex; flex-direction: column; width: 100%; max-width: none; height: calc(100dvh - 78px); min-height: 0; margin: 0; padding: 28px 30px; overflow: hidden; }
+.guideline-hero { position: relative; width: 100%; max-width: none; min-width: 0; align-self: stretch; box-sizing: border-box; overflow: hidden; flex: 0 0 auto; min-height: 225px; display: flex; justify-content: space-between; align-items: center; gap: 24px; border-radius: 25px; padding: 34px 41px; color: white; background: linear-gradient(112deg,#0d6861 0%,#0a504c 48%,#073a38 100%); box-shadow: 0 22px 54px rgba(8,73,69,.16); }
 .guideline-hero::before { content: ""; pointer-events: none; position: absolute; width: 340px; height: 340px; border: 50px solid rgba(125,222,210,.06); border-radius: 100%; right: 13%; top: -115px; }
 .guideline-hero::after { content: ""; pointer-events: none; position: absolute; width: 380px; height: 380px; border-radius: 100%; background: radial-gradient(circle,rgba(201,167,94,.18),transparent 70%); right: -100px; bottom: -230px; }
 .guideline-hero-copy { position: relative; z-index: 1; max-width: 590px; }
