@@ -60,17 +60,52 @@ export async function POST(request: Request) {
     return json({ error: "n8n Chat URL is not configured. Set ACCOUNT_GUIDELINE_N8N_CHAT_URL in .dev.vars." }, 503);
   }
 
-  if ((request.headers.get("content-type") || "").split(";")[0].trim() !== "application/json") {
-    return json({ error: "Expected a JSON request." }, 415);
+  const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  const isMultipart = contentType === "multipart/form-data";
+  if (!isMultipart && contentType !== "application/json") {
+    return json({ error: "Expected JSON or multipart form data." }, 415);
   }
   const size = Number(request.headers.get("content-length") || "0");
-  if (size > 12_000) return json({ error: "Question is too large." }, 413);
+  const maxPdfSize = 8 * 1024 * 1024;
+  if (size > (isMultipart ? maxPdfSize + 16384 : 12000)) {
+    return json({ error: "Request exceeds the allowed size." }, 413);
+  }
 
   let body: ChatRequest;
+  let attachedPdf: File | null = null;
   try {
-    body = (await request.json()) as ChatRequest;
+    if (isMultipart) {
+      const form = await request.formData();
+      const attachments = form.getAll("files");
+      if (attachments.length !== 1 || !(attachments[0] instanceof File)) {
+        return json({ error: "Attach exactly one PDF at a time." }, 400);
+      }
+      const file = attachments[0] as File;
+      if (
+        file.size === 0 || file.size > maxPdfSize ||
+        !/\\.pdf$/i.test(file.name) ||
+        (file.type && file.type !== "application/pdf")
+      ) {
+        return json({ error: "Only PDF documents up to 8 MB are accepted." }, 400);
+      }
+      const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+      if (String.fromCharCode(...signature) !== "%PDF-") {
+        return json({ error: "This file does not appear to be a valid PDF." }, 400);
+      }
+      if (getSetting("ACCOUNT_GUIDELINE_N8N_PDF_ENABLED") !== "true") {
+        return json({ error: "PDF analysis is not enabled yet. Configure and validate the n8n file-extraction branch before sending files." }, 503);
+      }
+      attachedPdf = file;
+      body = {
+        action: form.get("action"),
+        sessionId: form.get("sessionId"),
+        chatInput: form.get("chatInput"),
+      };
+    } else {
+      body = (await request.json()) as ChatRequest;
+    }
   } catch {
-    return json({ error: "Invalid JSON request." }, 400);
+    return json({ error: "Could not read the question or PDF attachment." }, 400);
   }
 
   if (
@@ -86,9 +121,10 @@ export async function POST(request: Request) {
   }
 
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
     Accept: "application/json",
   };
+  // Do not set Content-Type manually for multipart; fetch adds its boundary.
+  if (!attachedPdf) headers["Content-Type"] = "application/json";
   const username = getSetting("ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_USER");
   const password = getSetting("ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_PASSWORD");
   if (username && password) {
@@ -96,14 +132,27 @@ export async function POST(request: Request) {
   }
 
   try {
+    let upstreamBody: string | FormData;
+    if (attachedPdf) {
+      const multipart = new FormData();
+      multipart.set("action", "sendMessage");
+      multipart.set("chatInput", (body.chatInput as string).trim());
+      multipart.set("sessionId", body.sessionId as string);
+      // n8n Chat Trigger reads multipart uploads as json.files[] + binary.data0.
+      multipart.append("files", attachedPdf, attachedPdf.name.slice(0, 160));
+      upstreamBody = multipart;
+    } else {
+      upstreamBody = JSON.stringify({
+        action: "sendMessage",
+        chatInput: (body.chatInput as string).trim(),
+        sessionId: body.sessionId,
+      });
+    }
+
     const upstream = await fetch(webhook.toString(), {
       method: "POST",
       headers,
-      body: JSON.stringify({
-        action: "sendMessage",
-        chatInput: body.chatInput.trim(),
-        sessionId: body.sessionId,
-      }),
+      body: upstreamBody,
       signal: AbortSignal.timeout(180_000),
       redirect: "manual",
       cache: "no-store",
