@@ -201,9 +201,13 @@ rate limits, and protection on both the website API and n8n Chat Trigger.
 ### Chat-only PDF attachments (local development)
 
 The Account Guideline AI chat now has a paperclip for ONE PDF per question (8 MB maximum).
-The browser sends it to POST /api/account-guideline-chat as multipart/form-data,
-using action, sessionId, chatInput and files. The server checks filename, size,
-PDF magic bytes and the localhost-only development gate before forwarding.
+The browser sends it to POST /api/account-guideline-chat using a compact
+application/vnd.sugi.chat-pdf binary frame: a 4-byte JSON metadata length,
+JSON metadata (action, sessionId, chatInput, filename) and raw PDF bytes.
+This avoids vinext 1.0's multipart Server Action 1 MiB limit on local Route
+Handlers without upgrading the project's dependency stack. The server checks
+size, PDF magic bytes and the localhost-only development gate, then forwards
+standard multipart/form-data (files, action, sessionId and chatInput) to n8n.
 
 IMPORTANT: File receipt is NOT the same as PDF understanding. The route returns HTTP 503
 until ACCOUNT_GUIDELINE_N8N_PDF_ENABLED=true in your private .dev.vars file.
