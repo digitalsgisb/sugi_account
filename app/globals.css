@@ -471,3 +471,36 @@ button, input { font: inherit; }
   .guideline-chat-messages { padding: 15px 12px; }
   .guideline-composer-wrap { padding: 12px; }
 }
+
+
+/* Banner collapses after the first question to give long answers more room. */
+.guideline-hero {
+  max-height: 340px;
+  transition:
+    max-height 480ms cubic-bezier(.22,.78,.2,1),
+    min-height 480ms cubic-bezier(.22,.78,.2,1),
+    padding 480ms cubic-bezier(.22,.78,.2,1),
+    opacity 240ms ease,
+    transform 480ms cubic-bezier(.22,.78,.2,1);
+}
+.guideline-layout {
+  transition: margin-top 480ms cubic-bezier(.22,.78,.2,1);
+}
+.guideline-page.is-chatting .guideline-hero {
+  min-height: 0;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+.guideline-page.is-chatting .guideline-layout {
+  margin-top: 0;
+}
+@media (max-width: 850px) {
+  .guideline-hero { max-height: 620px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guideline-hero, .guideline-layout { transition: none !important; }
+}
