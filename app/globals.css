@@ -504,3 +504,16 @@ button, input { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .guideline-hero, .guideline-layout { transition: none !important; }
 }
+
+
+/* Chat-only PDF attachments; no change to the original Account Digital design. */
+.guideline-attach-button { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 42px; border: 0; border-radius: 12px; background: transparent; color: #397c73; cursor: pointer; transition: background 180ms ease, color 180ms ease; }
+.guideline-attach-button:hover:not(:disabled) { background: #e9f6f2; color: #096258; }
+.guideline-attach-button:focus-visible, .guideline-attachment-chip button:focus-visible { outline: 2px solid #1c8a7e; outline-offset: 2px; }
+.guideline-attach-button:disabled { opacity: .45; cursor: not-allowed; }
+.guideline-attachment-chip { display: flex; align-items: center; gap: 9px; max-width: 100%; margin-bottom: 10px; padding: 10px 12px; border: 1px solid #c8e3da; border-radius: 12px; background: #eef9f5; color: #246e64; font-size: .78rem; }
+.guideline-attachment-chip > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guideline-attachment-chip small { color: #78978e; }
+.guideline-attachment-chip button { display: grid; flex: 0 0 auto; width: 29px; height: 29px; place-items: center; border: 0; border-radius: 8px; background: white; color: #567a72; cursor: pointer; }
+.guideline-attachment-chip button:disabled { opacity: .5; cursor: not-allowed; }
+.guideline-sent-attachment { display: inline-flex; max-width: 100%; align-items: center; gap: 7px; margin-bottom: 9px; padding: 6px 10px; border: 1px solid rgba(255,255,255,.45); border-radius: 9px; color: #fff; font-size: .75rem; overflow-wrap: anywhere; }
