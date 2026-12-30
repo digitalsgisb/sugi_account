@@ -68,7 +68,12 @@ export default function AccountGuidelineChat() {
 
   useEffect(() => {
     const panel = messagesRef.current;
-    panel?.scrollTo({ top: panel.scrollHeight, behavior: "smooth" });
+    if (!panel) return;
+    if (messages.length === 0 && !isSending) {
+      panel.scrollTop = 0;
+      return;
+    }
+    panel.scrollTo({ top: panel.scrollHeight, behavior: "smooth" });
   }, [messages, isSending]);
 
   useEffect(() => () => requestRef.current?.abort(), []);
@@ -160,8 +165,8 @@ export default function AccountGuidelineChat() {
   }
 
   return (
-    <div className="guideline-page">
-      <section className="guideline-hero" aria-label="Account Guideline AI overview">
+    <div className={`guideline-page${messages.length > 0 ? " is-chatting" : ""}`}>
+      <section className="guideline-hero" aria-label="Account Guideline AI overview" aria-hidden={messages.length > 0}>
         <div className="guideline-hero-copy">
           <span className="guideline-kicker"><Sparkles size={16} /> ACCOUNT KNOWLEDGE WORKSPACE</span>
           <h1>Ask the guideline.<br /><span>Find the answer.</span></h1>
