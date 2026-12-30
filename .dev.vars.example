@@ -9,3 +9,7 @@ ACCOUNT_GUIDELINE_N8N_CHAT_URL="https://your-n8n-host/webhook/replace-with-curre
 # Optional only if the Chat Trigger requires Basic Auth.
 ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_USER=""
 ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_PASSWORD=""
+
+# PDF chat attachments: leave false until the Chat Trigger binary PDF extraction path
+# is implemented and verified. This is independent of permanent PGVector ingestion.
+ACCOUNT_GUIDELINE_N8N_PDF_ENABLED="false"
