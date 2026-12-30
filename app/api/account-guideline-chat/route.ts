@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       const file = attachments[0] as File;
       if (
         file.size === 0 || file.size > maxPdfSize ||
-        !/\\.pdf$/i.test(file.name) ||
+        !/\.pdf$/i.test(file.name) ||
         (file.type && file.type !== "application/pdf")
       ) {
         return json({ error: "Only PDF documents up to 8 MB are accepted." }, 400);
