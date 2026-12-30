@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ArrowUp, BookOpenCheck, FileSearch2, MessageCircleMore,
-  Plus, ShieldCheck, Sparkles, LoaderCircle, AlertCircle,
+  Plus, ShieldCheck, Sparkles, LoaderCircle, AlertCircle, Paperclip, FileText, X,
 } from "lucide-react";
 
 type ChatMessage = {
@@ -11,7 +11,10 @@ type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   failed?: boolean;
+  attachmentName?: string;
 };
+
+const MAX_CHAT_PDF_SIZE = 8 * 1024 * 1024;
 
 const STARTER_QUESTIONS = [
   "What does Section 3.3 say about monthly consolidated e-Invoices?",
@@ -59,6 +62,8 @@ export default function AccountGuidelineChat() {
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [serviceError, setServiceError] = useState("");
+  const [attachedFile, setAttachedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const sessionRef = useRef<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
@@ -75,9 +80,29 @@ export default function AccountGuidelineChat() {
 
   useEffect(() => () => requestRef.current?.abort(), []);
 
+  function chooseFile(file: File | undefined) {
+    if (!file) return;
+    if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== "application/pdf")) {
+      setServiceError("Only PDF files are supported in chat.");
+      return;
+    }
+    if (file.size === 0 || file.size > MAX_CHAT_PDF_SIZE) {
+      setServiceError("Choose a PDF smaller than 8 MB.");
+      return;
+    }
+    setServiceError("");
+    setAttachedFile(file);
+  }
+
+  function removeFile() {
+    setAttachedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
   async function sendQuestion(value: string) {
-    const question = value.trim();
+    const question = value.trim() || (attachedFile ? "Please summarize the attached PDF and identify the key points. Reference the relevant pages where possible." : "");
     if (!question || isSending || question.length > 3000) return;
+    const currentFile = attachedFile;
     if (!sessionRef.current) sessionRef.current = newId();
 
     const request = new AbortController();
@@ -85,16 +110,26 @@ export default function AccountGuidelineChat() {
     setDraft("");
     setServiceError("");
     setIsSending(true);
-    setMessages((current) => [...current, { id: newId(), role: "user", content: question }]);
+    setMessages((current) => [...current, { id: newId(), role: "user", content: question, attachmentName: currentFile?.name }]);
 
     try {
+      const payload = currentFile ? new FormData() : null;
+      if (payload) {
+        payload.append("action", "sendMessage");
+        payload.append("sessionId", sessionRef.current);
+        payload.append("chatInput", question);
+        payload.append("files", currentFile, currentFile.name);
+      }
+
       const response = await fetch("/api/account-guideline-chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "sendMessage",
-          sessionId: sessionRef.current,
-          chatInput: question,
+        ...(payload ? { body: payload } : {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "sendMessage",
+            sessionId: sessionRef.current,
+            chatInput: question,
+          }),
         }),
         signal: request.signal,
       });
@@ -107,6 +142,10 @@ export default function AccountGuidelineChat() {
         throw new Error("The assistant returned an empty answer. Please retry.");
       }
       if (request.signal.aborted) return;
+      if (currentFile) {
+        setAttachedFile((file) => file === currentFile ? null : file);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
       setMessages((current) => [
         ...current,
         { id: newId(), role: "assistant", content: result.answer || "" },
@@ -133,6 +172,7 @@ export default function AccountGuidelineChat() {
     setMessages([]);
     setDraft("");
     setServiceError("");
+    removeFile();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -205,6 +245,7 @@ export default function AccountGuidelineChat() {
               <div className={"guideline-message guideline-message-" + message.role} key={message.id}>
                 {message.role === "assistant" && <span className="guideline-message-avatar"><BookOpenCheck size={17} /></span>}
                 <div className={"guideline-bubble" + (message.failed ? " is-error" : "")}>
+                  {message.attachmentName && <span className="guideline-sent-attachment"><FileText size={15} />{message.attachmentName}</span>}
                   {message.role === "assistant"
                     ? <AnswerText content={message.content} />
                     : <p>{message.content}</p>}
@@ -221,7 +262,24 @@ export default function AccountGuidelineChat() {
 
           <div className="guideline-composer-wrap">
             {serviceError && <p className="guideline-service-error" role="alert"><AlertCircle size={15} /> {serviceError}</p>}
+            {attachedFile && (
+              <div className="guideline-attachment-chip" role="status">
+                <FileText size={18} />
+                <span title={attachedFile.name}>{attachedFile.name} <small>({(attachedFile.size / 1024 / 1024).toFixed(2)} MB · chat only)</small></span>
+                <button type="button" onClick={removeFile} disabled={isSending} aria-label="Remove attached PDF"><X size={17} /></button>
+              </div>
+            )}
             <form className="guideline-composer" onSubmit={submit}>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                aria-label="Attach PDF to this question"
+                onChange={(event) => chooseFile(event.currentTarget.files?.[0])}
+                disabled={isSending}
+              />
+              <button type="button" className="guideline-attach-button" onClick={() => fileInputRef.current?.click()} aria-label="Attach PDF" title="Attach PDF (maximum 8 MB)" disabled={isSending}><Paperclip size={19} /></button>
               <label className="sr-only" htmlFor="guideline-question">Ask an accounting guideline question</label>
               <textarea
                 id="guideline-question"
@@ -233,11 +291,11 @@ export default function AccountGuidelineChat() {
                 maxLength={3000}
                 disabled={isSending}
               />
-              <button type="submit" className="guideline-send" aria-label="Send question" disabled={!draft.trim() || isSending}>
+              <button type="submit" className="guideline-send" aria-label="Send question" disabled={(!draft.trim() && !attachedFile) || isSending}>
                 {isSending ? <LoaderCircle size={19} className="animate-spin" /> : <ArrowUp size={20} />}
               </button>
             </form>
-            <p className="guideline-composer-note">Questions use the internal n8n workflow · Verify important answers against source documents</p>
+            <p className="guideline-composer-note">Attach one PDF (up to 8 MB) with your question · File analysis requires n8n PDF extraction · Verify sources</p>
           </div>
         </section>
       </div>
