@@ -62,40 +62,48 @@ export async function POST(request: Request) {
 
   const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
   const isMultipart = contentType === "multipart/form-data";
-  if (!isMultipart && contentType !== "application/json") {
-    return json({ error: "Expected JSON or multipart form data." }, 415);
+  const isChatPdf = contentType === "application/vnd.sugi.chat-pdf";
+  if (!isMultipart && !isChatPdf && contentType !== "application/json") {
+    return json({ error: "Unsupported chat request format." }, 415);
   }
   const size = Number(request.headers.get("content-length") || "0");
   const maxPdfSize = 8 * 1024 * 1024;
-  if (size > (isMultipart ? maxPdfSize + 16384 : 12000)) {
-    return json({ error: "Request exceeds the allowed size." }, 413);
+  const maxRequestSize = (isMultipart || isChatPdf) ? maxPdfSize + 16384 : 12000;
+  if (size > maxRequestSize) {
+    return json({ error: "PDF or request exceeds the allowed size." }, 413);
   }
 
   let body: ChatRequest;
   let attachedPdf: File | null = null;
   try {
-    if (isMultipart) {
+    if (isChatPdf) {
+      // One-hop binary frame avoids a vinext v1.0 multipart Route Handler bug.
+      // Four-byte big-endian JSON length, JSON metadata, then the original PDF.
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      if (bytes.byteLength > maxRequestSize) {
+        return json({ error: "PDF or request exceeds the allowed size." }, 413);
+      }
+      if (bytes.byteLength < 9) return json({ error: "Incomplete PDF upload." }, 400);
+      const metaLength = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, false);
+      if (metaLength < 2 || metaLength > 12000 || bytes.byteLength < 4 + metaLength + 5) {
+        return json({ error: "Invalid PDF upload metadata." }, 400);
+      }
+      const meta = JSON.parse(new TextDecoder("utf-8", { fatal: true })
+        .decode(bytes.subarray(4, 4 + metaLength))) as Record<string, unknown>;
+      const filename = typeof meta.fileName === "string" ? meta.fileName : "";
+      attachedPdf = new File([bytes.slice(4 + metaLength)], filename, { type: "application/pdf" });
+      body = {
+        action: meta.action,
+        sessionId: meta.sessionId,
+        chatInput: meta.chatInput,
+      };
+    } else if (isMultipart) {
       const form = await request.formData();
       const attachments = form.getAll("files");
       if (attachments.length !== 1 || !(attachments[0] instanceof File)) {
         return json({ error: "Attach exactly one PDF at a time." }, 400);
       }
-      const file = attachments[0] as File;
-      if (
-        file.size === 0 || file.size > maxPdfSize ||
-        !/\.pdf$/i.test(file.name) ||
-        (file.type && file.type !== "application/pdf")
-      ) {
-        return json({ error: "Only PDF documents up to 8 MB are accepted." }, 400);
-      }
-      const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
-      if (String.fromCharCode(...signature) !== "%PDF-") {
-        return json({ error: "This file does not appear to be a valid PDF." }, 400);
-      }
-      if (getSetting("ACCOUNT_GUIDELINE_N8N_PDF_ENABLED") !== "true") {
-        return json({ error: "PDF analysis is not enabled yet. Configure and validate the n8n file-extraction branch before sending files." }, 503);
-      }
-      attachedPdf = file;
+      attachedPdf = attachments[0] as File;
       body = {
         action: form.get("action"),
         sessionId: form.get("sessionId"),
@@ -106,6 +114,24 @@ export async function POST(request: Request) {
     }
   } catch {
     return json({ error: "Could not read the question or PDF attachment." }, 400);
+  }
+
+  if (attachedPdf) {
+    if (
+      attachedPdf.size === 0 ||
+      attachedPdf.size > maxPdfSize ||
+      !/\.pdf$/i.test(attachedPdf.name) ||
+      (attachedPdf.type && attachedPdf.type !== "application/pdf")
+    ) {
+      return json({ error: "Only PDF documents up to 8 MB are accepted." }, 400);
+    }
+    const signature = new Uint8Array(await attachedPdf.slice(0, 5).arrayBuffer());
+    if (String.fromCharCode(...signature) !== "%PDF-") {
+      return json({ error: "The attachment is not a valid PDF header." }, 400);
+    }
+    if (getSetting("ACCOUNT_GUIDELINE_N8N_PDF_ENABLED") !== "true") {
+      return json({ error: "PDF analysis is not enabled yet. First validate the n8n file extraction branch." }, 503);
+    }
   }
 
   if (
