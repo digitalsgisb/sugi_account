@@ -156,3 +156,41 @@ Uploaded PDFs are processed inside the user's browser and are not intentionally 
 
 Sugihara Grand Industries Sdn Bhd  
 Digital Transformation Unit
+
+## Account Guideline AI — local n8n integration
+
+The Account Guideline AI page now calls a server-side API route at POST /api/account-guideline-chat.
+The route forwards action=sendMessage, sessionId, and chatInput to the current n8n Chat Trigger,
+then returns its output/text as an answer. The SQL, PGVector, and Qwen workflow is unchanged.
+
+### Windows localhost setup
+
+1. In n8n open the CURRENT Acc Chatbox copy workflow → When chat message received.
+2. Copy the Production Chat URL from that node. Publish/activate the workflow.
+   Use a URL shaped like https://n8n-host/webhook/your-trigger-id/chat.
+   Do not use the Accounting Document Upload form URL.
+3. In the project root run: Copy-Item .dev.vars.example .dev.vars
+4. Edit .dev.vars and set ACCOUNT_GUIDELINE_N8N_CHAT_URL to that exact Chat URL.
+   Keep ACCOUNT_GUIDELINE_LOCAL_DEV_ENABLED=true.
+   Set optional Basic Auth user/password if the Chat Trigger requires Basic Auth.
+5. Restart pnpm.cmd dev and open http://localhost:5173.
+6. Send a previously validated question and compare the response with your n8n chat.
+
+The .dev.vars file is gitignored. Do NOT commit webhook credentials.
+
+### Production security boundary
+
+This is LOCAL DEVELOPMENT ONLY. The demo login is not server-side authentication.
+The API intentionally rejects requests outside localhost development and therefore
+does not expose internal accounting knowledge through the production Docker/Tunnel site.
+Before production access, implement verified employee authentication, role controls,
+rate limits, and protection on both the website API and n8n Chat Trigger.
+
+### Troubleshooting
+
+- HTTP 403: local-development restriction; expected in production.
+- HTTP 503: configure the current Production Chat URL in .dev.vars.
+- HTTP 502 and n8n 401/403: check Chat Trigger Basic Auth.
+- HTTP 502 and n8n 404: publish the workflow and recheck its Production Chat URL.
+- HTTP 502 no readable answer: inspect the final AI Agent output field.
+- HTTP 504: the upstream AI response timed out.
