@@ -1,0 +1,31 @@
+# Copy this file to .dev.vars (never commit .dev.vars).
+# Open the "When chat message received" node in your CURRENT Acc Chatbox copy workflow.
+# Copy its Production Chat URL, not the Accounting Document Upload form URL.
+# Example URL shape: https://your-n8n-host/webhook/your-trigger-id/chat
+
+ACCOUNT_GUIDELINE_LOCAL_DEV_ENABLED="true"
+ACCOUNT_GUIDELINE_N8N_CHAT_URL="https://your-n8n-host/webhook/replace-with-current-chat-trigger-id/chat"
+
+# Optional only if the Chat Trigger requires Basic Auth.
+ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_USER=""
+ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_PASSWORD=""
+
+# Option A: paperclip opens the existing Accounting Document Upload FORM.
+# Copy the exact Production URL from "On form submission" in the published workflow.
+# Example: https://n8n.sugidigital.org/form/your-published-form-path
+# Never use a /form-test/ URL and do not paste chat/webhook credentials here.
+ACCOUNT_GUIDELINE_DOCUMENT_UPLOAD_FORM_URL=""
+
+# Legacy chat-only PDF forwarding stays disabled. The paperclip no longer uses it.
+ACCOUNT_GUIDELINE_N8N_PDF_ENABLED="false"
+
+# Document Management — protected n8n endpoints (OPTIONAL, configure after setup).
+# The list webhook is read-only. The review webhook changes only catalog metadata.
+# Example URL: https://n8n.sugidigital.org/webhook/your-unique-document-list-id
+ACCOUNT_GUIDELINE_N8N_DOCUMENT_LIST_URL=""
+ACCOUNT_GUIDELINE_N8N_DOCUMENT_REVIEW_URL=""
+
+# Credentials for n8n Webhook Basic Auth, NOT your staff login.
+# Both document webhooks should require Basic Auth. Never commit the actual values.
+ACCOUNT_GUIDELINE_N8N_DOCUMENT_USER=""
+ACCOUNT_GUIDELINE_N8N_DOCUMENT_PASSWORD=""

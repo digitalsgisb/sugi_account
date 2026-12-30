@@ -29,6 +29,8 @@ import {
   LogOut,
   Mail,
   ReceiptText,
+  BookOpenCheck,
+  FolderOpen,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -59,6 +61,8 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
+import AccountGuidelineChat from "@/components/account-guideline-chat";
+import AccountDocumentManagement from "@/components/account-document-management";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const DEMO_STAFF_ID = "accounts";
@@ -284,6 +288,7 @@ export default function Home() {
   const customerInputRef = useRef<HTMLInputElement>(null);
   const erpInputRef = useRef<HTMLInputElement>(null);
   const [isSessionReady, setIsSessionReady] = useState(false);
+  const [activeWorkspace, setActiveWorkspace] = useState<"invoice" | "guideline" | "documents">("invoice");
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [staffName, setStaffName] = useState("Accounts User");
   const [customerFile, setCustomerFile] = useState<File | null>(null);
@@ -456,8 +461,18 @@ export default function Home() {
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton isActive size="lg" className="accounts-nav-active">
-                    <ReceiptText /><span>Invoice Studio</span><span className="nav-live-dot" />
+                  <SidebarMenuButton isActive={activeWorkspace === "invoice"} onClick={() => setActiveWorkspace("invoice")} size="lg" className={activeWorkspace === "invoice" ? "accounts-nav-active" : "accounts-nav-item"}>
+                    <ReceiptText /><span>Invoice Studio</span>{activeWorkspace === "invoice" && <span className="nav-live-dot" />}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton isActive={activeWorkspace === "guideline"} onClick={() => setActiveWorkspace("guideline")} size="lg" className={activeWorkspace === "guideline" ? "accounts-nav-active" : "accounts-nav-item"}>
+                    <BookOpenCheck /><span>Account Guideline AI</span>{activeWorkspace === "guideline" && <span className="nav-live-dot" />}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton isActive={activeWorkspace === "documents"} onClick={() => setActiveWorkspace("documents")} size="lg" className={activeWorkspace === "documents" ? "accounts-nav-active" : "accounts-nav-item"}>
+                    <FolderOpen /><span>Document Management</span>{activeWorkspace === "documents" && <span className="nav-live-dot" />}
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -466,11 +481,11 @@ export default function Home() {
           <div className="sidebar-privacy-card">
             <div className="privacy-orbit"><ShieldCheck className="size-5" /></div>
             <strong>Private processing</strong>
-            <p>Uploaded PDFs stay inside this browser session.</p>
+            <p>{activeWorkspace === "invoice" ? "Invoice PDFs are processed locally in your browser." : "Accounting questions use the connected AI service once securely enabled."}</p>
           </div>
         </SidebarContent>
         <SidebarFooter className="accounts-sidebar-footer">
-          <div className="system-ready"><span /><div><strong>System ready</strong><small>Invoice Studio online</small></div></div>
+          <div className="system-ready"><span /><div><strong>System ready</strong><small>{activeWorkspace === "invoice" ? "Invoice Studio online" : activeWorkspace === "guideline" ? "Account Guideline AI workspace" : "Document Management workspace"}</small></div></div>
           <div className="dtu-trademark">© Digital Transformation Unit</div>
         </SidebarFooter>
       </Sidebar>
@@ -479,7 +494,7 @@ export default function Home() {
         <header className="app-header">
           <div className="header-leading">
             <SidebarTrigger className="sidebar-toggle" />
-            <div className="breadcrumb"><span>Accounts</span><i>/</i><strong>Invoice Studio</strong></div>
+            <div className="breadcrumb"><span>Accounts</span><i>/</i><strong>{activeWorkspace === "invoice" ? "Invoice Studio" : activeWorkspace === "guideline" ? "Account Guideline AI" : "Document Management"}</strong></div>
           </div>
           <div className="header-actions">
             <div className="today-chip"><CalendarDays className="size-4" /><span>{today}</span></div>
@@ -488,7 +503,12 @@ export default function Home() {
           </div>
         </header>
 
-        <div className="dashboard-main">
+        {/* Keep the chat mounted when switching workspaces so its in-memory conversation remains intact. */}
+        <div style={{ display: activeWorkspace === "guideline" ? "contents" : "none" }}>
+          <AccountGuidelineChat isActive={activeWorkspace === "guideline"} />
+        </div>
+        {activeWorkspace === "documents" && <AccountDocumentManagement />}
+        <div className="dashboard-main" style={{ display: activeWorkspace === "invoice" ? undefined : "none" }}>
           <section className="overview-band">
             <div className="overview-copy">
               <span className="overview-kicker"><WandSparkles className="size-4" /> Live invoice workspace</span>
