@@ -28,6 +28,25 @@ function newId() {
     : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
 }
 
+// Avoid multipart at the website boundary: vinext 1.0 incorrectly routes
+// multipart Route Handler requests through the 1 MiB Server Action limit.
+// This compact binary frame contains [4-byte metadata length][JSON metadata][PDF bytes].
+// The server still forwards standard multipart/form-data to the n8n Chat Trigger.
+function encodeChatPdf(file: File, question: string, sessionId: string): Blob {
+  const metadata = new TextEncoder().encode(JSON.stringify({
+    action: "sendMessage",
+    sessionId,
+    chatInput: question,
+    fileName: file.name,
+  }));
+  if (metadata.byteLength > 12000) throw new Error("Question or filename is too long.");
+  const prefix = new Uint8Array(4);
+  new DataView(prefix.buffer).setUint32(0, metadata.byteLength, false);
+  return new Blob([prefix, metadata, file], {
+    type: "application/vnd.sugi.chat-pdf",
+  });
+}
+
 function formatInline(text: string) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
     part.startsWith("**") && part.endsWith("**")
@@ -113,17 +132,14 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
     setMessages((current) => [...current, { id: newId(), role: "user", content: question, attachmentName: currentFile?.name }]);
 
     try {
-      const payload = currentFile ? new FormData() : null;
-      if (payload) {
-        payload.append("action", "sendMessage");
-        payload.append("sessionId", sessionRef.current);
-        payload.append("chatInput", question);
-        payload.append("files", currentFile, currentFile.name);
-      }
+      const payload = currentFile ? encodeChatPdf(currentFile, question, sessionRef.current) : null;
 
       const response = await fetch("/api/account-guideline-chat", {
         method: "POST",
-        ...(payload ? { body: payload } : {
+        ...(payload ? {
+          headers: { "Content-Type": "application/vnd.sugi.chat-pdf" },
+          body: payload,
+        } : {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "sendMessage",
@@ -134,7 +150,18 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
         signal: request.signal,
       });
 
-      const result: { answer?: string; error?: string } = await response.json();
+      // Reverse proxies/frameworks may return plain text for HTTP 413, not JSON.
+      // Parse safely so staff see a useful explanation rather than "Unexpected token".
+      const responseText = await response.text();
+      let result: { answer?: string; error?: string };
+      try {
+        result = JSON.parse(responseText) as { answer?: string; error?: string };
+      } catch {
+        if (response.status === 413) {
+          throw new Error("PDF upload rejected (HTTP 413: Payload Too Large). Check the upload limit on the website or n8n server.");
+        }
+        throw new Error("The chat server returned HTTP " + response.status + " instead of a valid JSON answer.");
+      }
       if (!response.ok) {
         throw new Error(result.error || "Unable to reach the accounting assistant.");
       }
