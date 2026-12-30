@@ -105,9 +105,15 @@ export async function POST(request: Request) {
         sessionId: body.sessionId,
       }),
       signal: AbortSignal.timeout(180_000),
-      redirect: "error",
+      redirect: "manual",
       cache: "no-store",
     });
+
+    // A 3xx response may indicate a Cloudflare Access or n8n sign-in redirect.
+    // Do not follow it or expose its Location header to the browser.
+    if (upstream.status >= 300 && upstream.status < 400) {
+      return json({ error: "n8n returned HTTP " + upstream.status + " redirect. Check Cloudflare Access, login requirements, or the production Chat URL." }, 502);
+    }
 
     if (!upstream.ok) {
       if (upstream.status === 401 || upstream.status === 403) {
@@ -120,6 +126,9 @@ export async function POST(request: Request) {
     }
 
     const raw = await upstream.text();
+    if (/^\s*(?:<!doctype\s+html|<html\b)/i.test(raw)) {
+      return json({ error: "n8n returned an HTML page instead of a chat answer. Check login protection and Chat Trigger URL." }, 502);
+    }
     let result: N8nResponse;
     try {
       result = JSON.parse(raw) as N8nResponse;
@@ -135,6 +144,21 @@ export async function POST(request: Request) {
     if (error instanceof Error && error.name === "TimeoutError") {
       return json({ error: "The AI response timed out. Try a shorter question." }, 504);
     }
-    return json({ error: "Could not reach n8n. Check its URL, network access and workflow status." }, 502);
+    // Only report a limited set of safe diagnostic codes; never expose webhook URLs or credentials.
+    const cause = error && typeof error === "object" && "cause" in error
+      ? (error as { cause?: { code?: unknown } }).cause : undefined;
+    const safeCodes = new Set([
+      "ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT",
+      "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_SOCKET", "CERT_HAS_EXPIRED",
+      "ERR_TLS_CERT_ALTNAME_INVALID", "SELF_SIGNED_CERT_IN_CHAIN",
+    ]);
+    const code = typeof cause?.code === "string" && safeCodes.has(cause.code) ? cause.code : null;
+    console.error("[Account Guideline AI] n8n proxy connection failed", {
+      errorName: error instanceof Error ? error.name : "Unknown",
+      errorCode: code ?? "unspecified",
+    });
+    return json({
+      error: "Could not establish a connection to n8n" + (code ? " (" + code + ")" : "") + ". Check network/TLS access to the n8n hostname and the development terminal.",
+    }, 502);
   }
 }
