@@ -233,3 +233,28 @@ protect the separate n8n URL).
 The legacy binary PDF request parsing in POST /api/account-guideline-chat
 remains gated off by ACCOUNT_GUIDELINE_N8N_PDF_ENABLED=false. The paperclip
 does not call it. Text chat still calls the working Acc Chatbox copy workflow.
+ 
+
+### Document Management (Phase 1)
+
+**Document Management** is now a third Account Digital sidebar workspace.
+It displays real uploaded PDFs, chunks and page counts, and compares detected
+versions within the indexed library. A selected document can be marked
+`Needs review`, `Reviewed` or `Superseded` using a separate protected n8n
+service and audited PostgreSQL metadata.
+
+**No sample records or pretend API data are shown.** When the n8n inventory
+webhook isn't configured, the UI explains that a connection is required.
+Changing review status **does not** delete or exclude a PDF from the chatbot.
+Exclusion from SQL and PGVector retrieval must be addressed separately.
+
+Configuration files:
+- `n8n/DOCUMENT_MANAGEMENT_SETUP.md` — full step-by-step n8n instructions.
+- `n8n/document_management_schema.sql` — catalog and audit schema.
+- `n8n/document_management_inventory.sql` — read-only document listing.
+- `n8n/document_management_review.sql` — metadata-only review update.
+
+For LOCAL development only, configure the published list/review n8n webhook
+URLs and their Basic Auth credentials in `.dev.vars` (use
+`.dev.vars.example` for the exact variable names). Do not publish this feature
+with demo authentication; real employee/administrator roles are required.
