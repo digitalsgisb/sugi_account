@@ -100,7 +100,7 @@ export default function AccountGuidelineChat() {
   }
 
   async function sendQuestion(value: string) {
-    const question = value.trim() || (attachedFile ? "Please summarize the attached PDF and identify the key points. Reference the relevant pages where possible." : "");
+    const question = value.trim() || (attachedFile ? "Please summarize the attached PDF and identify its key points. Cite page numbers only if they are available." : "");
     if (!question || isSending || question.length > 3000) return;
     const currentFile = attachedFile;
     if (!sessionRef.current) sessionRef.current = newId();
@@ -265,7 +265,7 @@ export default function AccountGuidelineChat() {
             {attachedFile && (
               <div className="guideline-attachment-chip" role="status">
                 <FileText size={18} />
-                <span title={attachedFile.name}>{attachedFile.name} <small>({(attachedFile.size / 1024 / 1024).toFixed(2)} MB · chat only)</small></span>
+                <span title={attachedFile.name}>{attachedFile.name} <small>({(attachedFile.size / 1024 / 1024).toFixed(2)} MB · not indexed)</small></span>
                 <button type="button" onClick={removeFile} disabled={isSending} aria-label="Remove attached PDF"><X size={17} /></button>
               </div>
             )}
@@ -295,7 +295,7 @@ export default function AccountGuidelineChat() {
                 {isSending ? <LoaderCircle size={19} className="animate-spin" /> : <ArrowUp size={20} />}
               </button>
             </form>
-            <p className="guideline-composer-note">Attach one PDF (up to 8 MB) with your question · File analysis requires n8n PDF extraction · Verify sources</p>
+            <p className="guideline-composer-note">Attach one PDF (up to 8 MB) · Not added to the guideline database · n8n extraction required</p>
           </div>
         </section>
       </div>
