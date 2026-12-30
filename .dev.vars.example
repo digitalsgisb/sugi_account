@@ -18,3 +18,14 @@ ACCOUNT_GUIDELINE_DOCUMENT_UPLOAD_FORM_URL=""
 
 # Legacy chat-only PDF forwarding stays disabled. The paperclip no longer uses it.
 ACCOUNT_GUIDELINE_N8N_PDF_ENABLED="false"
+
+# Document Management — protected n8n endpoints (OPTIONAL, configure after setup).
+# The list webhook is read-only. The review webhook changes only catalog metadata.
+# Example URL: https://n8n.sugidigital.org/webhook/your-unique-document-list-id
+ACCOUNT_GUIDELINE_N8N_DOCUMENT_LIST_URL=""
+ACCOUNT_GUIDELINE_N8N_DOCUMENT_REVIEW_URL=""
+
+# Credentials for n8n Webhook Basic Auth, NOT your staff login.
+# Both document webhooks should require Basic Auth. Never commit the actual values.
+ACCOUNT_GUIDELINE_N8N_DOCUMENT_USER=""
+ACCOUNT_GUIDELINE_N8N_DOCUMENT_PASSWORD=""
