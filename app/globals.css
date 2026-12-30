@@ -507,7 +507,7 @@ button, input { font: inherit; }
 
 
 /* Chat-only PDF attachments; no change to the original Account Digital design. */
-.guideline-attach-button { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 42px; border: 0; border-radius: 12px; background: transparent; color: #397c73; cursor: pointer; transition: background 180ms ease, color 180ms ease; }
+.guideline-attach-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: 0 0 auto; min-width: 88px; height: 42px; padding: 0 11px; border: 1px solid #cfe4de; border-radius: 12px; background: #eff8f5; color: #397c73; text-decoration: none; white-space: nowrap; font-size: .76rem; font-weight: 760; cursor: pointer; transition: background 180ms ease, color 180ms ease; }
 .guideline-attach-button:hover:not(:disabled) { background: #e9f6f2; color: #096258; }
 .guideline-attach-button:focus-visible, .guideline-attachment-chip button:focus-visible { outline: 2px solid #1c8a7e; outline-offset: 2px; }
 .guideline-attach-button:disabled { opacity: .45; cursor: not-allowed; }
