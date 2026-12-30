@@ -19,7 +19,7 @@ function json(data: Record<string, unknown>, status = 200) {
 }
 
 function getSetting(name: string): string {
-  const value = (env as Record<string, unknown>)[name];
+  const value = (env as unknown as Record<string, unknown>)[name];
   return typeof value === "string" ? value.trim() : "";
 }
 
