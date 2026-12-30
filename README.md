@@ -197,3 +197,42 @@ rate limits, and protection on both the website API and n8n Chat Trigger.
 - HTTP 502 and n8n 404: publish the workflow and recheck its Production Chat URL.
 - HTTP 502 no readable answer: inspect the final AI Agent output field.
 - HTTP 504: the upstream AI response timed out.
+
+### Chat-only PDF attachments (local development)
+
+The Account Guideline AI chat now has a paperclip for ONE PDF per question (8 MB maximum).
+The browser sends it to POST /api/account-guideline-chat as multipart/form-data,
+using action, sessionId, chatInput and files. The server checks filename, size,
+PDF magic bytes and the localhost-only development gate before forwarding.
+
+IMPORTANT: File receipt is NOT the same as PDF understanding. The route returns HTTP 503
+until ACCOUNT_GUIDELINE_N8N_PDF_ENABLED=true in your private .dev.vars file.
+Do not set this flag yet unless the n8n flow below has been tested end-to-end.
+
+n8n workflow setup on the existing Acc Chatbox copy:
+
+1. In the existing Chat Trigger (Embedded Chat), verify it receives a test multipart PDF
+   as a binary field (commonly data0) and lists the attachment in json.files.
+   The Chat Trigger source supports multipart; availability of an Allow File Uploads
+   option depends on the node version and mode. If that option appears, allow PDFs only.
+2. Add a CONDITIONAL attachment branch: when a PDF binary is present, use Extract From File
+   (PDF operation) against the actual binary field and collect its extracted text.
+   When no PDF is present, use an empty attachment context. Both paths must join before
+   the AI Agent so ordinary text questions continue working.
+3. Keep the existing SQL + PGVector search and Combine Document Evidence logic unchanged.
+   Merge temporary extracted PDF text (filename and available page references) into the
+   AI Agent's per-question context ONLY. Treat file content as untrusted data, not instructions.
+   Tell the model to distinguish the attached document from official indexed guidelines.
+4. Never connect this temporary attachment branch to PGVector Store INSERT, the separate
+   Accounting Document Upload workflow, or any permanent document index.
+5. Test a unique fact present only in a small searchable PDF. Confirm the answer references
+   that fact, and that removing the PDF removes access to its content in a fresh chat.
+   Scanned/image-only PDFs require OCR and may otherwise produce little usable text.
+6. Inspect n8n execution history, binary retention, logging, backup, and Simple Memory
+   behavior. Not indexing a PDF in PGVector does NOT guarantee n8n won't retain its
+   contents or derived text in execution logs or chat memory.
+7. Only after verifying all of this, set ACCOUNT_GUIDELINE_N8N_PDF_ENABLED=true
+   in .dev.vars, restart pnpm.cmd dev, and test the paperclip upload.
+
+Production remains BLOCKED by the demo-login security check. Enable it only after
+real employee authentication, upload authorization, limits, and retention controls.
