@@ -1,0 +1,11 @@
+# Copy this file to .dev.vars (never commit .dev.vars).
+# Open the "When chat message received" node in your CURRENT Acc Chatbox copy workflow.
+# Copy its Production Chat URL, not the Accounting Document Upload form URL.
+# Example URL shape: https://your-n8n-host/webhook/your-trigger-id/chat
+
+ACCOUNT_GUIDELINE_LOCAL_DEV_ENABLED="true"
+ACCOUNT_GUIDELINE_N8N_CHAT_URL="https://your-n8n-host/webhook/replace-with-current-chat-trigger-id/chat"
+
+# Optional only if the Chat Trigger requires Basic Auth.
+ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_USER=""
+ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_PASSWORD=""
