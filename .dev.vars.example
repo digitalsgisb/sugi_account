@@ -10,6 +10,11 @@ ACCOUNT_GUIDELINE_N8N_CHAT_URL="https://your-n8n-host/webhook/replace-with-curre
 ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_USER=""
 ACCOUNT_GUIDELINE_N8N_BASIC_AUTH_PASSWORD=""
 
-# PDF chat attachments: leave false until the Chat Trigger binary PDF extraction path
-# is implemented and verified. This is independent of permanent PGVector ingestion.
+# Option A: paperclip opens the existing Accounting Document Upload FORM.
+# Copy the exact Production URL from "On form submission" in the published workflow.
+# Example: https://n8n.sugidigital.org/form/your-published-form-path
+# Never use a /form-test/ URL and do not paste chat/webhook credentials here.
+ACCOUNT_GUIDELINE_DOCUMENT_UPLOAD_FORM_URL=""
+
+# Legacy chat-only PDF forwarding stays disabled. The paperclip no longer uses it.
 ACCOUNT_GUIDELINE_N8N_PDF_ENABLED="false"
