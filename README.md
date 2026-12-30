@@ -166,7 +166,10 @@ then returns its output/text as an answer. The SQL, PGVector, and Qwen workflow 
 ### Windows localhost setup
 
 1. In n8n open the CURRENT Acc Chatbox copy workflow → When chat message received.
-2. Copy the Production Chat URL from that node. Publish/activate the workflow.
+2. Set Chat Trigger Mode to Embedded Chat and Response Mode to When Last Node Finishes.
+   Keep the AI Agent as the last node returning output/text, without streaming.
+   Enable Chat Publicly Available and protect the trigger with Basic Auth when possible.
+   Copy the Production Chat URL from that node. Publish/activate the workflow.
    Use a URL shaped like https://n8n-host/webhook/your-trigger-id/chat.
    Do not use the Accounting Document Upload form URL.
 3. In the project root run: Copy-Item .dev.vars.example .dev.vars
