@@ -496,10 +496,11 @@ export default function Home() {
           </div>
         </header>
 
-        {activeWorkspace === "guideline" ? (
-          <AccountGuidelineChat />
-        ) : (
-        <div className="dashboard-main">
+        {/* Keep the chat mounted when switching workspaces so its in-memory conversation remains intact. */}
+        <div style={{ display: activeWorkspace === "guideline" ? "contents" : "none" }}>
+          <AccountGuidelineChat isActive={activeWorkspace === "guideline"} />
+        </div>
+        <div className="dashboard-main" style={{ display: activeWorkspace === "invoice" ? undefined : "none" }}>
           <section className="overview-band">
             <div className="overview-copy">
               <span className="overview-kicker"><WandSparkles className="size-4" /> Live invoice workspace</span>
@@ -600,7 +601,6 @@ export default function Home() {
             </div>
           </section>
         </div>
-        )}
         <Toaster position="top-center" richColors closeButton />
       </SidebarInset>
     </SidebarProvider>
