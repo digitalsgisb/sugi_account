@@ -198,45 +198,38 @@ rate limits, and protection on both the website API and n8n Chat Trigger.
 - HTTP 502 no readable answer: inspect the final AI Agent output field.
 - HTTP 504: the upstream AI response timed out.
 
-### Chat-only PDF attachments (local development)
+### Permanent knowledge-base upload (Option A)
 
-The Account Guideline AI chat now has a paperclip for ONE PDF per question (8 MB maximum).
-The browser sends it to POST /api/account-guideline-chat using a compact
-application/vnd.sugi.chat-pdf binary frame: a 4-byte JSON metadata length,
-JSON metadata (action, sessionId, chatInput, filename) and raw PDF bytes.
-This avoids vinext 1.0's multipart Server Action 1 MiB limit on local Route
-Handlers without upgrading the project's dependency stack. The server checks
-size, PDF magic bytes and the localhost-only development gate, then forwards
-standard multipart/form-data (files, action, sessionId and chatInput) to n8n.
+The paperclip in Account Guideline AI now links to the EXISTING n8n
+**Accounting Document Upload** Form Trigger, in a new browser tab. Staff upload
+the PDF through n8n, receive the workflow's result (including duplicate
+checking), then return to the chat and ask about the newly indexed document.
 
-IMPORTANT: File receipt is NOT the same as PDF understanding. The route returns HTTP 503
-until ACCOUNT_GUIDELINE_N8N_PDF_ENABLED=true in your private .dev.vars file.
-Do not set this flag yet unless the n8n flow below has been tested end-to-end.
+This is **not** a direct chat attachment. It does not inject PDF text into the
+current message, and the chat may only retrieve its contents after the upload
+workflow finishes inserting embeddings into PostgreSQL/PGVector.
 
-n8n workflow setup on the existing Acc Chatbox copy:
+Set this key in the project's local .dev.vars file:
 
-1. In the existing Chat Trigger (Embedded Chat), verify it receives a test multipart PDF
-   as a binary field (commonly data0) and lists the attachment in json.files.
-   The Chat Trigger source supports multipart; availability of an Allow File Uploads
-   option depends on the node version and mode. If that option appears, allow PDFs only.
-2. Add a CONDITIONAL attachment branch: when a PDF binary is present, use Extract From File
-   (PDF operation) against the actual binary field and collect its extracted text.
-   When no PDF is present, use an empty attachment context. Both paths must join before
-   the AI Agent so ordinary text questions continue working.
-3. Keep the existing SQL + PGVector search and Combine Document Evidence logic unchanged.
-   Merge temporary extracted PDF text (filename and available page references) into the
-   AI Agent's per-question context ONLY. Treat file content as untrusted data, not instructions.
-   Tell the model to distinguish the attached document from official indexed guidelines.
-4. Never connect this temporary attachment branch to PGVector Store INSERT, the separate
-   Accounting Document Upload workflow, or any permanent document index.
-5. Test a unique fact present only in a small searchable PDF. Confirm the answer references
-   that fact, and that removing the PDF removes access to its content in a fresh chat.
-   Scanned/image-only PDFs require OCR and may otherwise produce little usable text.
-6. Inspect n8n execution history, binary retention, logging, backup, and Simple Memory
-   behavior. Not indexing a PDF in PGVector does NOT guarantee n8n won't retain its
-   contents or derived text in execution logs or chat memory.
-7. Only after verifying all of this, set ACCOUNT_GUIDELINE_N8N_PDF_ENABLED=true
-   in .dev.vars, restart pnpm.cmd dev, and test the paperclip upload.
+ACCOUNT_GUIDELINE_DOCUMENT_UPLOAD_FORM_URL="https://n8n.sugidigital.org/form/your-actual-production-form-path"
 
-Production remains BLOCKED by the demo-login security check. Enable it only after
-real employee authentication, upload authorization, limits, and retention controls.
+Get the exact URL from n8n → Accounting Document Upload → On form submission →
+Production URL. Publish the workflow before opening the link. Do NOT use
+form-test or the Chat Trigger webhook URL. Restart pnpm.cmd dev after editing.
+
+The link is served by GET /api/account-guideline-upload-link in localhost
+development only. The deployed site remains blocked pending verified employee
+authentication and role checks. The configured URL must be on
+n8n.sugidigital.org and its path must begin /form/.
+
+SECURITY: This workflow indexes every accepted document into the SHARED
+Accounting AI knowledge base. Upload only documents approved for cross-staff
+reference. Never upload confidential invoices, bank details or transaction
+records unless access controls, retention and authorization have been reviewed.
+The browser asks for explicit confirmation before opening the form, but the
+n8n Form Trigger itself must also be secured (the website demo login does not
+protect the separate n8n URL).
+
+The legacy binary PDF request parsing in POST /api/account-guideline-chat
+remains gated off by ACCOUNT_GUIDELINE_N8N_PDF_ENABLED=false. The paperclip
+does not call it. Text chat still calls the working Acc Chatbox copy workflow.
