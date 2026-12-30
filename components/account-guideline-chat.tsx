@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ArrowUp, BookOpenCheck, FileSearch2, MessageCircleMore,
-  Plus, ShieldCheck, Sparkles, LoaderCircle, AlertCircle, Paperclip, FileText, X,
+  Plus, ShieldCheck, Sparkles, LoaderCircle, AlertCircle, Paperclip,
 } from "lucide-react";
 
 type ChatMessage = {
@@ -11,10 +11,7 @@ type ChatMessage = {
   role: "user" | "assistant";
   content: string;
   failed?: boolean;
-  attachmentName?: string;
 };
-
-const MAX_CHAT_PDF_SIZE = 8 * 1024 * 1024;
 
 const STARTER_QUESTIONS = [
   "What does Section 3.3 say about monthly consolidated e-Invoices?",
@@ -26,25 +23,6 @@ function newId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
-}
-
-// Avoid multipart at the website boundary: vinext 1.0 incorrectly routes
-// multipart Route Handler requests through the 1 MiB Server Action limit.
-// This compact binary frame contains [4-byte metadata length][JSON metadata][PDF bytes].
-// The server still forwards standard multipart/form-data to the n8n Chat Trigger.
-function encodeChatPdf(file: File, question: string, sessionId: string): Blob {
-  const metadata = new TextEncoder().encode(JSON.stringify({
-    action: "sendMessage",
-    sessionId,
-    chatInput: question,
-    fileName: file.name,
-  }));
-  if (metadata.byteLength > 12000) throw new Error("Question or filename is too long.");
-  const prefix = new Uint8Array(4);
-  new DataView(prefix.buffer).setUint32(0, metadata.byteLength, false);
-  return new Blob([prefix, metadata, file], {
-    type: "application/vnd.sugi.chat-pdf",
-  });
 }
 
 function formatInline(text: string) {
@@ -81,8 +59,7 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [serviceError, setServiceError] = useState("");
-  const [attachedFile, setAttachedFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadFormUrl, setUploadFormUrl] = useState<string | null>(null);
   const sessionRef = useRef<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
@@ -99,29 +76,42 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
 
   useEffect(() => () => requestRef.current?.abort(), []);
 
-  function chooseFile(file: File | undefined) {
-    if (!file) return;
-    if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== "application/pdf")) {
-      setServiceError("Only PDF files are supported in chat.");
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/account-guideline-upload-link", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Upload form is not configured.");
+        return response.json() as Promise<{ url?: string }>;
+      })
+      .then((result) => {
+        if (!cancelled && typeof result.url === "string") setUploadFormUrl(result.url);
+      })
+      .catch(() => {
+        if (!cancelled) setUploadFormUrl(null);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  function confirmPermanentUpload(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!uploadFormUrl) {
+      event.preventDefault();
+      setServiceError("Upload form not configured. Set ACCOUNT_GUIDELINE_DOCUMENT_UPLOAD_FORM_URL in your local .dev.vars file.");
       return;
     }
-    if (file.size === 0 || file.size > MAX_CHAT_PDF_SIZE) {
-      setServiceError("Choose a PDF smaller than 8 MB.");
-      return;
-    }
-    setServiceError("");
-    setAttachedFile(file);
+    const confirmed = window.confirm(
+      "PERMANENT KNOWLEDGE BASE UPLOAD\n\n" +
+      "PDFs submitted through this form are indexed into the shared Accounting AI knowledge base " +
+      "and may be retrieved by other authorized staff. Upload only approved, non-confidential documents.\n\n" +
+      "Open the upload form?"
+    );
+    if (!confirmed) event.preventDefault();
   }
 
-  function removeFile() {
-    setAttachedFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  }
+
 
   async function sendQuestion(value: string) {
-    const question = value.trim() || (attachedFile ? "Please summarize the attached PDF and identify its key points. Cite page numbers only if they are available." : "");
+    const question = value.trim();
     if (!question || isSending || question.length > 3000) return;
-    const currentFile = attachedFile;
     if (!sessionRef.current) sessionRef.current = newId();
 
     const request = new AbortController();
@@ -129,23 +119,16 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
     setDraft("");
     setServiceError("");
     setIsSending(true);
-    setMessages((current) => [...current, { id: newId(), role: "user", content: question, attachmentName: currentFile?.name }]);
+    setMessages((current) => [...current, { id: newId(), role: "user", content: question }]);
 
     try {
-      const payload = currentFile ? encodeChatPdf(currentFile, question, sessionRef.current) : null;
-
       const response = await fetch("/api/account-guideline-chat", {
         method: "POST",
-        ...(payload ? {
-          headers: { "Content-Type": "application/vnd.sugi.chat-pdf" },
-          body: payload,
-        } : {
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "sendMessage",
-            sessionId: sessionRef.current,
-            chatInput: question,
-          }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "sendMessage",
+          sessionId: sessionRef.current,
+          chatInput: question,
         }),
         signal: request.signal,
       });
@@ -158,7 +141,7 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
         result = JSON.parse(responseText) as { answer?: string; error?: string };
       } catch {
         if (response.status === 413) {
-          throw new Error("PDF upload rejected (HTTP 413: Payload Too Large). Check the upload limit on the website or n8n server.");
+          throw new Error("The chat request was rejected as too large (HTTP 413).");
         }
         throw new Error("The chat server returned HTTP " + response.status + " instead of a valid JSON answer.");
       }
@@ -169,10 +152,6 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
         throw new Error("The assistant returned an empty answer. Please retry.");
       }
       if (request.signal.aborted) return;
-      if (currentFile) {
-        setAttachedFile((file) => file === currentFile ? null : file);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-      }
       setMessages((current) => [
         ...current,
         { id: newId(), role: "assistant", content: result.answer || "" },
@@ -199,7 +178,6 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
     setMessages([]);
     setDraft("");
     setServiceError("");
-    removeFile();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -272,7 +250,6 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
               <div className={"guideline-message guideline-message-" + message.role} key={message.id}>
                 {message.role === "assistant" && <span className="guideline-message-avatar"><BookOpenCheck size={17} /></span>}
                 <div className={"guideline-bubble" + (message.failed ? " is-error" : "")}>
-                  {message.attachmentName && <span className="guideline-sent-attachment"><FileText size={15} />{message.attachmentName}</span>}
                   {message.role === "assistant"
                     ? <AnswerText content={message.content} />
                     : <p>{message.content}</p>}
@@ -289,24 +266,19 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
 
           <div className="guideline-composer-wrap">
             {serviceError && <p className="guideline-service-error" role="alert"><AlertCircle size={15} /> {serviceError}</p>}
-            {attachedFile && (
-              <div className="guideline-attachment-chip" role="status">
-                <FileText size={18} />
-                <span title={attachedFile.name}>{attachedFile.name} <small>({(attachedFile.size / 1024 / 1024).toFixed(2)} MB · not indexed)</small></span>
-                <button type="button" onClick={removeFile} disabled={isSending} aria-label="Remove attached PDF"><X size={17} /></button>
-              </div>
-            )}
             <form className="guideline-composer" onSubmit={submit}>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/pdf,.pdf"
-                className="sr-only"
-                aria-label="Attach PDF to this question"
-                onChange={(event) => chooseFile(event.currentTarget.files?.[0])}
-                disabled={isSending}
-              />
-              <button type="button" className="guideline-attach-button" onClick={() => fileInputRef.current?.click()} aria-label="Attach PDF" title="Attach PDF (maximum 8 MB)" disabled={isSending}><Paperclip size={19} /></button>
+              <a
+                className="guideline-attach-button"
+                href={uploadFormUrl || "#"}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Upload an approved PDF to the shared knowledge base"
+                aria-label="Open permanent Accounting Document Upload form"
+                onClick={confirmPermanentUpload}
+              >
+                <Paperclip size={18} />
+                <span>Upload</span>
+              </a>
               <label className="sr-only" htmlFor="guideline-question">Ask an accounting guideline question</label>
               <textarea
                 id="guideline-question"
@@ -318,11 +290,11 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
                 maxLength={3000}
                 disabled={isSending}
               />
-              <button type="submit" className="guideline-send" aria-label="Send question" disabled={(!draft.trim() && !attachedFile) || isSending}>
+              <button type="submit" className="guideline-send" aria-label="Send question" disabled={!draft.trim() || isSending}>
                 {isSending ? <LoaderCircle size={19} className="animate-spin" /> : <ArrowUp size={20} />}
               </button>
             </form>
-            <p className="guideline-composer-note">Attach one PDF (up to 8 MB) · Not added to the guideline database · n8n extraction required</p>
+            <p className="guideline-composer-note">Upload opens n8n form · Approved documents become permanently searchable · Ask after successful upload</p>
           </div>
         </section>
       </div>
