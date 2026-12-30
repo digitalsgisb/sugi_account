@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import {
   ArrowUp, BookOpenCheck, FileSearch2, MessageCircleMore,
   Plus, ShieldCheck, Sparkles, LoaderCircle, AlertCircle, Paperclip,
@@ -92,7 +92,7 @@ export default function AccountGuidelineChat({ isActive = true }: { isActive?: b
     return () => { cancelled = true; };
   }, []);
 
-  function confirmPermanentUpload(event: React.MouseEvent<HTMLAnchorElement>) {
+  function confirmPermanentUpload(event: MouseEvent<HTMLAnchorElement>) {
     if (!uploadFormUrl) {
       event.preventDefault();
       setServiceError("Upload form not configured. Set ACCOUNT_GUIDELINE_DOCUMENT_UPLOAD_FORM_URL in your local .dev.vars file.");
