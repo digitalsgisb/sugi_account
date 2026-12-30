@@ -57,7 +57,7 @@ function AnswerText({ content }: { content: string }) {
   );
 }
 
-export default function AccountGuidelineChat() {
+export default function AccountGuidelineChat({ isActive = true }: { isActive?: boolean }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -70,13 +70,13 @@ export default function AccountGuidelineChat() {
 
   useEffect(() => {
     const panel = messagesRef.current;
-    if (!panel) return;
+    if (!panel || !isActive) return;
     if (messages.length === 0 && !isSending) {
       panel.scrollTop = 0;
       return;
     }
     panel.scrollTo({ top: panel.scrollHeight, behavior: "smooth" });
-  }, [messages, isSending]);
+  }, [messages, isSending, isActive]);
 
   useEffect(() => () => requestRef.current?.abort(), []);
 
